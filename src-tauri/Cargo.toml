@@ -1,0 +1,39 @@
+[package]
+name = "readbook"
+version = "0.1.0"
+description = "ReadBook - AI 读书软件"
+authors = ["readbook"]
+edition = "2021"
+
+[lib]
+name = "readbook_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+sqlx = { version = "0.8", features = ["runtime-tokio", "sqlite"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+thiserror = "2"
+epub = "2"
+dirs = "6"
+regex = "1"
+scraper = "0.23"
+tantivy = "0.22"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+lancedb = "0.30.0"
+arrow-array = "58.3.0"
+arrow-schema = "58.3.0"
+futures = "0.3"
+
+[dev-dependencies]
+tempfile = "3"
+zip = "2"

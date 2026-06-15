@@ -1,0 +1,11 @@
+pub mod chunker;
+pub mod embed;
+pub mod hybrid;
+pub mod vector_store;
+
+pub use chunker::{chunk_text, TextChunk};
+pub use embed::{default_dim_for_model, embed_config, embed_texts, EmbedConfig};
+pub use hybrid::{merge_hybrid_results, HybridHit};
+pub use vector_store::{
+    delete_book_vectors, search_vectors, upsert_vectors, VectorRecord, VectorStoreMeta,
+};

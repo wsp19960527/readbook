@@ -1,0 +1,82 @@
+use crate::error::CommandError;
+use crate::models::{
+    AiMessage, AskQuestionInput, GenerateSummaryInput, IndexProgress, RAGResponse, Summary,
+};
+use crate::services::index_pipeline::{get_index_progress, index_book_vectors};
+use crate::services::rag_service::{ask_question, list_chat_history};
+use crate::services::summary_service::{generate_summary, list_summaries};
+use crate::commands::AppState;
+use tauri::State;
+
+#[tauri::command]
+pub async fn index_book(
+    state: State<'_, AppState>,
+    book_id: String,
+) -> Result<IndexProgress, CommandError> {
+    let count = index_book_vectors(&state.pool, &state.paths, &book_id)
+        .await
+        .map_err(CommandError::from)?;
+    let (index_status, _) = get_index_progress(&state.pool, &book_id)
+        .await
+        .map_err(CommandError::from)?;
+    Ok(IndexProgress {
+        book_id,
+        index_status,
+        chunk_count: count,
+    })
+}
+
+#[tauri::command]
+pub async fn get_index_status(
+    state: State<'_, AppState>,
+    book_id: String,
+) -> Result<IndexProgress, CommandError> {
+    let (index_status, chunk_count) = get_index_progress(&state.pool, &book_id)
+        .await
+        .map_err(CommandError::from)?;
+    Ok(IndexProgress {
+        book_id,
+        index_status,
+        chunk_count,
+    })
+}
+
+#[tauri::command]
+pub async fn ask_book_question(
+    state: State<'_, AppState>,
+    input: AskQuestionInput,
+) -> Result<RAGResponse, CommandError> {
+    ask_question(&state.pool, &state.paths, input)
+        .await
+        .map_err(CommandError::from)
+}
+
+#[tauri::command]
+pub async fn get_ai_messages(
+    state: State<'_, AppState>,
+    book_id: String,
+) -> Result<Vec<AiMessage>, CommandError> {
+    list_chat_history(&state.pool, &book_id)
+        .await
+        .map_err(CommandError::from)
+}
+
+#[tauri::command]
+pub async fn generate_book_summary(
+    state: State<'_, AppState>,
+    input: GenerateSummaryInput,
+) -> Result<Summary, CommandError> {
+    generate_summary(&state.pool, input)
+        .await
+        .map_err(CommandError::from)
+}
+
+#[tauri::command]
+pub async fn get_book_summaries(
+    state: State<'_, AppState>,
+    book_id: String,
+) -> Result<Vec<Summary>, CommandError> {
+    list_summaries(&state.pool, &book_id)
+        .await
+        .map_err(CommandError::from)
+}

@@ -1,60 +1,30 @@
-# Dependencies
-node_modules/
-.pnp
-.pnp.js
-
-# Build output
-dist/
-build/
-out/
-.next/
-.nuxt/
-.output/
-
-# Environment & secrets
-.env
-.env.*
-!.env.example
-*.pem
+# Rust
+src-tauri/target/
 
 # Logs
-logs/
+logs
 *.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+lerna-debug.log*
 
-# OS
-.DS_Store
-Thumbs.db
+node_modules
+dist
+dist-ssr
+public/foliate-js
+*.local
 
-# IDE
-.idea/
+# foliate-js lives in vendor/foliate-js (git submodule)
+
+# Editor directories and files
 .vscode/*
 !.vscode/extensions.json
-!.vscode/settings.json
-*.swp
-*.swo
-*~
-
-# Python
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-*.egg-info/
-.pytest_cache/
-.mypy_cache/
-
-# Test & coverage
-coverage/
-.nyc_output/
-
-# Cache
-.cache/
-.turbo/
-*.tsbuildinfo
-
-# Local data
-*.local
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

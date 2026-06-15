@@ -1,0 +1,197 @@
+import { invoke } from "@tauri-apps/api/core";
+import type {
+  Annotation,
+  AppSettings,
+  Book,
+  BookImportResult,
+  Chapter,
+  ChapterContent,
+  CreateAnnotationInput,
+  GetBooksFilter,
+  ReaderState,
+  ReadingProgressInput,
+  SearchHit,
+  SearchOptions,
+  DictResult,
+  Note,
+  CreateNoteInput,
+  UpdateNoteInput,
+  GetNotesFilter,
+  UpdateAnnotationInput,
+  Tag,
+  Summary,
+  AiMessage,
+  RAGResponse,
+  AskQuestionInput,
+  GenerateSummaryInput,
+  IndexProgress,
+} from "../types";
+
+export async function pickAndImportBooks(): Promise<BookImportResult[]> {
+  return invoke("pick_and_import_books");
+}
+
+export async function getBooks(filter: GetBooksFilter = {}): Promise<Book[]> {
+  return invoke("get_books", { filter });
+}
+
+export async function getTags(): Promise<Tag[]> {
+  return invoke("get_tags");
+}
+
+export async function addBookTag(bookId: string, name: string): Promise<Tag> {
+  return invoke("add_tag", { input: { book_id: bookId, name } });
+}
+
+export async function removeBookTag(bookId: string, tagId: string): Promise<void> {
+  return invoke("remove_tag", { input: { book_id: bookId, tag_id: tagId } });
+}
+
+export async function getBook(bookId: string): Promise<Book> {
+  return invoke("get_book", { bookId });
+}
+
+export async function getReaderState(bookId: string): Promise<ReaderState> {
+  return invoke("get_reader_state", { bookId });
+}
+
+export async function getChapters(bookId: string): Promise<Chapter[]> {
+  return invoke("get_chapters", { bookId });
+}
+
+export async function getChapterContent(chapterId: string): Promise<ChapterContent> {
+  return invoke("get_chapter_content", { chapterId });
+}
+
+export async function saveReadingProgress(input: ReadingProgressInput): Promise<void> {
+  return invoke("save_reading_progress", { input });
+}
+
+export async function createAnnotation(input: CreateAnnotationInput): Promise<Annotation> {
+  return invoke("create_annotation", { input });
+}
+
+export async function getAnnotations(bookId: string): Promise<Annotation[]> {
+  return invoke("get_annotations", { bookId });
+}
+
+export async function deleteAnnotation(annotationId: string): Promise<void> {
+  return invoke("delete_annotation", { annotationId });
+}
+
+export async function updateAnnotation(input: UpdateAnnotationInput): Promise<Annotation> {
+  return invoke("update_annotation", { input });
+}
+
+export async function deleteBook(bookId: string): Promise<void> {
+  return invoke("delete_book", { bookId });
+}
+
+export async function searchInBook(
+  bookId: string,
+  query: string,
+  options?: SearchOptions,
+): Promise<SearchHit[]> {
+  return invoke("search_in_book", { bookId, query, options });
+}
+
+export async function lookupWord(word: string, lang?: string): Promise<DictResult> {
+  return invoke("lookup_word", { word, lang });
+}
+
+export async function createNote(input: CreateNoteInput): Promise<Note> {
+  return invoke("create_note", { input });
+}
+
+export async function updateNote(input: UpdateNoteInput): Promise<Note> {
+  return invoke("update_note", { input });
+}
+
+export async function deleteNote(noteId: string): Promise<void> {
+  return invoke("delete_note", { noteId });
+}
+
+export async function getNotes(filter: GetNotesFilter = {}): Promise<Note[]> {
+  return invoke("get_notes", { filter });
+}
+
+export async function exportNotesMarkdown(bookId: string): Promise<string | null> {
+  return invoke("export_notes_markdown", { bookId });
+}
+
+export async function rebuildBookContent(bookId: string): Promise<void> {
+  return invoke("rebuild_book_content", { bookId });
+}
+
+/** Returns saved file path, or null if user cancelled. */
+export async function exportAnnotationsMarkdown(bookId: string): Promise<string | null> {
+  return invoke("export_annotations_markdown", { bookId });
+}
+
+export async function readBookFile(bookId: string): Promise<number[]> {
+  return invoke("read_book_file", { bookId });
+}
+
+export const FOLIATE_FORMATS = new Set(["epub", "pdf", "mobi", "azw", "azw3", "cbz", "fb2"]);
+
+export function usesFoliateRenderer(format: string): boolean {
+  return FOLIATE_FORMATS.has(format.toLowerCase());
+}
+
+export async function getSettings(): Promise<AppSettings> {
+  return invoke("get_settings");
+}
+
+export async function updateSettings(settings: AppSettings): Promise<AppSettings> {
+  return invoke("update_settings", { settings });
+}
+
+export async function getDataDir(): Promise<string> {
+  return invoke("get_data_dir");
+}
+
+export function formatAuthor(author?: string | null): string {
+  return author?.trim() || "未知作者";
+}
+
+export function formatIndexStatus(status: string): string {
+  const map: Record<string, string> = {
+    pending: "待索引",
+    parsing: "解析中",
+    chunking: "分块中",
+    embedding: "向量化",
+    indexing: "索引中",
+    completed: "已完成",
+    failed: "失败",
+  };
+  return map[status] ?? status;
+}
+
+export function calcChapterProgress(index: number, total: number): number {
+  if (total <= 1) return 1;
+  return Math.min(1, (index + 1) / total);
+}
+
+export async function indexBook(bookId: string): Promise<IndexProgress> {
+  return invoke("index_book", { bookId });
+}
+
+export async function getIndexStatus(bookId: string): Promise<IndexProgress> {
+  return invoke("get_index_status", { bookId });
+}
+
+export async function askBookQuestion(input: AskQuestionInput): Promise<RAGResponse> {
+  return invoke("ask_book_question", { input });
+}
+
+export async function getAiMessages(bookId: string): Promise<AiMessage[]> {
+  return invoke("get_ai_messages", { bookId });
+}
+
+export async function generateBookSummary(input: GenerateSummaryInput): Promise<Summary> {
+  return invoke("generate_book_summary", { input });
+}
+
+export async function getBookSummaries(bookId: string): Promise<Summary[]> {
+  return invoke("get_book_summaries", { bookId });
+}

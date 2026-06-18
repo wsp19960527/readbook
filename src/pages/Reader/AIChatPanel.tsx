@@ -112,13 +112,18 @@ export function AIChatPanel({ bookId, onJumpToCitation }: Props) {
     }
   };
 
+  const indexMeta =
+    chunkCount > 0
+      ? `${formatIndexStatus(indexStatus)} · ${chunkCount} 块`
+      : `${formatIndexStatus(indexStatus)} · 待索引`;
+
   return (
     <div className="sidebar-block ai-chat-panel" ref={panelRef}>
-      <div className="sidebar-block-header">
-        <h3>AI 问答</h3>
+      <div className="reader-panel-toolbar">
+        <span className="reader-panel-meta">{indexMeta}</span>
         <button
           type="button"
-          className="btn link"
+          className="reader-panel-btn"
           disabled={indexing}
           onClick={() => void handleReindex()}
         >
@@ -126,16 +131,11 @@ export function AIChatPanel({ bookId, onJumpToCitation }: Props) {
         </button>
       </div>
 
-      <p className="muted small ai-index-status">
-        向量索引：{formatIndexStatus(indexStatus)}
-        {chunkCount > 0 ? ` · ${chunkCount} 块` : " · 需 Ollama 向量模型 + 重建索引"}
-      </p>
-
       {error && <p className="banner error">{error}</p>}
 
       <div className="ai-chat-messages" ref={listRef}>
         {messages.length === 0 && !asking && (
-          <p className="muted small">基于本书内容提问，回答会附带原文引用。</p>
+          <p className="reader-panel-empty">基于本书内容提问，回答会附带原文引用。</p>
         )}
         {messages.map((msg) => {
           const citations = parseAiCitations(msg.citations_json);
@@ -153,7 +153,9 @@ export function AIChatPanel({ bookId, onJumpToCitation }: Props) {
                         onClick={() => onJumpToCitation?.(citation)}
                         title="跳转到原文"
                       >
-                        <strong>[{citation.index}] {citation.chapter_title}</strong>
+                        <strong>
+                          [{citation.index}] {citation.chapter_title}
+                        </strong>
                         <span>{citation.text_preview}</span>
                       </button>
                     </li>
@@ -164,16 +166,14 @@ export function AIChatPanel({ bookId, onJumpToCitation }: Props) {
           );
         })}
         {asking && (
-          <p className="muted small ai-chat-status">
-            {statusHint ?? "思考中…"}
-          </p>
+          <p className="ai-chat-status">{statusHint ?? "思考中…"}</p>
         )}
       </div>
 
-      <form className="ai-chat-form" onSubmit={(e) => void handleAsk(e)}>
+      <form className="ai-chat-composer" onSubmit={(e) => void handleAsk(e)}>
         <textarea
-          className="ai-chat-input"
-          rows={2}
+          className="reader-panel-textarea"
+          rows={3}
           value={query}
           placeholder="例如：作者的核心论点是什么？"
           disabled={asking}
@@ -185,7 +185,11 @@ export function AIChatPanel({ bookId, onJumpToCitation }: Props) {
             }
           }}
         />
-        <button type="submit" className="btn primary" disabled={asking || !query.trim()}>
+        <button
+          type="submit"
+          className="reader-panel-btn primary ai-chat-submit"
+          disabled={asking || !query.trim()}
+        >
           {asking ? "发送中…" : "提问"}
         </button>
       </form>

@@ -1,3 +1,5 @@
+import type { Book } from "../types";
+
 export function formatLastReadLabel(updatedAt: string, progress: number): string | null {
   if (progress <= 0) return null;
 
@@ -15,4 +17,16 @@ export function formatLastReadLabel(updatedAt: string, progress: number): string
   if (diffDays === 1) return "昨天";
   if (diffDays < 7) return `${diffDays} 天前`;
   return date.toLocaleDateString("zh-CN", { month: "short", day: "numeric" });
+}
+
+export function filterBooksByQuery(books: Book[], query: string): Book[] {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return books;
+
+  return books.filter((book) => {
+    const title = book.title.toLowerCase();
+    const author = (book.author ?? "").toLowerCase();
+    const tagNames = (book.tags ?? []).map((tag) => tag.name.toLowerCase()).join(" ");
+    return title.includes(needle) || author.includes(needle) || tagNames.includes(needle);
+  });
 }

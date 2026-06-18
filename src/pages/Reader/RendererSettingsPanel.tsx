@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReaderFlow, ReaderTheme } from "../../types";
+import { ReaderPanelSegment, type SegmentOption } from "./ReaderPanelSegment";
 
 interface Props {
   theme: ReaderTheme;
@@ -13,6 +14,17 @@ interface Props {
   typographyDisabled?: boolean;
   typographyDisabledReason?: string;
 }
+
+const FLOW_OPTIONS: SegmentOption<ReaderFlow>[] = [
+  { value: "paginated", label: "分页" },
+  { value: "scrolled", label: "滚动" },
+];
+
+const THEME_OPTIONS: SegmentOption<ReaderTheme>[] = [
+  { value: "light", label: "浅色" },
+  { value: "sepia", label: "护眼" },
+  { value: "dark", label: "深色" },
+];
 
 export function RendererSettingsPanel({
   theme,
@@ -59,34 +71,39 @@ export function RendererSettingsPanel({
       </button>
 
       {open && (
-        <div className="renderer-settings-panel" role="dialog" aria-label="渲染器设置">
-          <h4 className="renderer-settings-title">渲染器设置</h4>
-
+        <div className="renderer-settings-panel" role="dialog" aria-label="外观设置">
           {flow !== undefined && onFlowChange && (
-            <label className="renderer-settings-field">
-              阅读模式
-              <select value={flow} onChange={(e) => onFlowChange(e.target.value as ReaderFlow)}>
-                <option value="paginated">分页</option>
-                <option value="scrolled">滚动</option>
-              </select>
-            </label>
+            <div className="renderer-settings-field">
+              <span className="renderer-settings-label">阅读模式</span>
+              <ReaderPanelSegment
+                ariaLabel="阅读模式"
+                options={FLOW_OPTIONS}
+                value={flow}
+                onChange={onFlowChange}
+              />
+            </div>
           )}
 
-          <label className="renderer-settings-field">
-            主题
-            <select value={theme} onChange={(e) => onThemeChange(e.target.value as ReaderTheme)}>
-              <option value="light">浅色</option>
-              <option value="sepia">护眼</option>
-              <option value="dark">深色</option>
-            </select>
-          </label>
+          <div className="renderer-settings-field">
+            <span className="renderer-settings-label">主题</span>
+            <ReaderPanelSegment
+              ariaLabel="主题"
+              options={THEME_OPTIONS}
+              value={theme}
+              onChange={onThemeChange}
+            />
+          </div>
 
-          <label
-            className="renderer-settings-field"
+          <div
+            className={`renderer-settings-field${typographyDisabled ? " disabled" : ""}`}
             title={typographyDisabled ? typographyDisabledReason : undefined}
           >
-            字号 {fontSize}px
+            <div className="renderer-settings-field-head">
+              <span className="renderer-settings-label">字号</span>
+              <span className="renderer-settings-value">{fontSize}px</span>
+            </div>
             <input
+              className="renderer-range"
               type="range"
               min={14}
               max={28}
@@ -94,14 +111,18 @@ export function RendererSettingsPanel({
               disabled={typographyDisabled}
               onChange={(e) => onFontSizeChange(Number(e.target.value))}
             />
-          </label>
+          </div>
 
-          <label
-            className="renderer-settings-field"
+          <div
+            className={`renderer-settings-field${typographyDisabled ? " disabled" : ""}`}
             title={typographyDisabled ? typographyDisabledReason : undefined}
           >
-            行距 {lineHeight.toFixed(1)}
+            <div className="renderer-settings-field-head">
+              <span className="renderer-settings-label">行距</span>
+              <span className="renderer-settings-value">{lineHeight.toFixed(1)}</span>
+            </div>
             <input
+              className="renderer-range"
               type="range"
               min={14}
               max={24}
@@ -109,10 +130,10 @@ export function RendererSettingsPanel({
               disabled={typographyDisabled}
               onChange={(e) => onLineHeightChange(Number(e.target.value) / 10)}
             />
-          </label>
+          </div>
 
           {typographyDisabled && typographyDisabledReason && (
-            <p className="muted small renderer-settings-note">{typographyDisabledReason}</p>
+            <p className="renderer-settings-note">{typographyDisabledReason}</p>
           )}
         </div>
       )}

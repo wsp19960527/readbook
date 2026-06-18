@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ReaderPanelChip } from "./ReaderPanelSegment";
 
 interface Props {
   query: string;
@@ -26,41 +27,48 @@ export function SearchPanel({
   children,
 }: Props) {
   return (
-    <div className="sidebar-block">
-      <h3>搜索</h3>
-      <div className="search-row">
+    <div className="sidebar-block search-panel">
+      <form
+        className="reader-panel-search"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSearch();
+        }}
+      >
         <input
+          className="reader-panel-search-input"
+          type="search"
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
-          placeholder="全书搜索"
-          onKeyDown={(e) => {
-            if (e.key === "Enter") onSearch();
-          }}
+          placeholder="搜索全书内容"
+          aria-label="搜索全书内容"
         />
-        <button type="button" className="btn secondary" disabled={searching} onClick={onSearch}>
-          {searching ? "…" : "搜"}
+        <button
+          type="submit"
+          className="reader-panel-btn primary"
+          disabled={searching || !query.trim()}
+        >
+          {searching ? "搜索中…" : "搜索"}
         </button>
-      </div>
-      <div className="search-options">
-        <label className="inline-control">
-          <input
-            type="checkbox"
-            checked={caseInsensitive}
-            onChange={(e) => onCaseInsensitiveChange(e.target.checked)}
-          />
+      </form>
+
+      <div className="reader-panel-chips" role="group" aria-label="搜索选项">
+        <ReaderPanelChip
+          active={caseInsensitive}
+          onClick={() => onCaseInsensitiveChange(!caseInsensitive)}
+        >
           忽略大小写
-        </label>
-        <label className="inline-control">
-          <input
-            type="checkbox"
-            checked={wholeWord}
-            onChange={(e) => onWholeWordChange(e.target.checked)}
-          />
+        </ReaderPanelChip>
+        <ReaderPanelChip
+          active={wholeWord}
+          onClick={() => onWholeWordChange(!wholeWord)}
+        >
           整词匹配
-        </label>
+        </ReaderPanelChip>
       </div>
+
       {error && <p className="banner error">{error}</p>}
-      {children}
+      {children && <div className="search-results">{children}</div>}
     </div>
   );
 }

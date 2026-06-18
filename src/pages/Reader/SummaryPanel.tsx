@@ -36,6 +36,7 @@ export function SummaryPanel({
 
   const chapterIdForSummary = currentChapterId ?? (selectedChapterId || null);
   const activeSummary = summaries.find((s) => s.id === activeId) ?? summaries[0] ?? null;
+  const chapterLabel = currentChapterTitle ? "本章" : "章节";
 
   useEffect(() => {
     if (currentChapterId) {
@@ -101,14 +102,29 @@ export function SummaryPanel({
     }
   };
 
+  const handleRefresh = () => {
+    setLoading(true);
+    void loadSummaries().finally(() => setLoading(false));
+  };
+
   return (
     <div className="sidebar-block summary-panel">
-      <div className="sidebar-block-header">
-        <h3>摘要</h3>
-        <div className="summary-panel-actions">
+      <div className="reader-panel-toolbar">
+        <div className="reader-panel-toolbar-start">
+          <span className="reader-panel-meta">{summaries.length} 条摘要</span>
           <button
             type="button"
-            className="btn link"
+            className="reader-panel-link-btn"
+            disabled={loading}
+            onClick={handleRefresh}
+          >
+            {loading ? "刷新中…" : "刷新"}
+          </button>
+        </div>
+        <div className="reader-panel-toolbar-actions">
+          <button
+            type="button"
+            className="reader-panel-btn"
             disabled={generating !== null}
             onClick={() => void handleGenerate("full")}
           >
@@ -116,20 +132,21 @@ export function SummaryPanel({
           </button>
           <button
             type="button"
-            className="btn secondary"
+            className="reader-panel-btn primary"
             disabled={generating !== null || !chapterIdForSummary}
             title={chapterIdForSummary ? undefined : "需先定位到某一章节"}
             onClick={() => void handleGenerate("chapter")}
           >
-            {generating === "chapter" ? "生成中…" : currentChapterTitle ? `本章` : "章节"}
+            {generating === "chapter" ? "生成中…" : chapterLabel}
           </button>
         </div>
       </div>
 
       {!currentChapterId && chapters.length > 0 && (
-        <label className="summary-chapter-picker">
-          摘要章节
+        <div className="reader-panel-field">
+          <span className="renderer-settings-label">摘要章节</span>
           <select
+            className="reader-panel-select"
             value={selectedChapterId}
             onChange={(e) => setSelectedChapterId(e.target.value)}
           >
@@ -139,7 +156,7 @@ export function SummaryPanel({
               </option>
             ))}
           </select>
-        </label>
+        </div>
       )}
 
       {error && <p className="banner error">{error}</p>}
@@ -151,9 +168,9 @@ export function SummaryPanel({
       )}
 
       {summaries.length === 0 ? (
-        <p className="muted small">
+        <p className="reader-panel-empty">
           {apiKeyConfigured
-            ? "点击「全书」或「章节」生成摘要。"
+            ? "点击「全书」或「章节」生成 AI 摘要。"
             : "配置并保存百炼按量计费 API Key（sk- 开头）后可生成摘要。"}
         </p>
       ) : (
@@ -181,18 +198,6 @@ export function SummaryPanel({
           )}
         </>
       )}
-
-      <button
-        type="button"
-        className="btn link summary-refresh"
-        disabled={loading}
-        onClick={() => {
-          setLoading(true);
-          void loadSummaries().finally(() => setLoading(false));
-        }}
-      >
-        {loading ? "刷新中…" : "刷新列表"}
-      </button>
     </div>
   );
 }

@@ -10,14 +10,22 @@ import {
   pickAndImportBooks,
   removeBookTag,
 } from "../../lib/tauri";
-import { formatLastReadLabel } from "../../lib/bookshelf";
+import { formatLastReadLabel, filterBooksByQuery } from "../../lib/bookshelf";
 import type { BookImportResult } from "../../types";
+
+export interface BookshelfHeaderMeta {
+  bookCount: number;
+  loading: boolean;
+  importing: boolean;
+  import: () => void;
+}
 
 interface Props {
   onOpenBook: (bookId: string) => void;
+  onHeaderMeta?: (meta: BookshelfHeaderMeta) => void;
 }
 
-export function Bookshelf({ onOpenBook }: Props) {
+export function Bookshelf({ onOpenBook, onHeaderMeta }: Props) {
   const [books, setBooks] = useState<Book[]>([]);
   const [allTags, setAllTags] = useState<Tag[]>([]);
   const [activeTagId, setActiveTagId] = useState<string | null>(null);
@@ -26,6 +34,7 @@ export function Bookshelf({ onOpenBook }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [tagDrafts, setTagDrafts] = useState<Record<string, string>>({});
   const [tagEditingBookId, setTagEditingBookId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -48,7 +57,7 @@ export function Bookshelf({ onOpenBook }: Props) {
     void refresh();
   }, [refresh]);
 
-  const handleImport = async () => {
+  const handleImport = useCallback(async () => {
     setImporting(true);
     setError(null);
     try {
@@ -63,7 +72,18 @@ export function Bookshelf({ onOpenBook }: Props) {
     } finally {
       setImporting(false);
     }
-  };
+  }, [refresh]);
+
+  useEffect(() => {
+    onHeaderMeta?.({
+      bookCount: books.length,
+      loading,
+      importing,
+      import: () => {
+        void handleImport();
+      },
+    });
+  }, [books.length, loading, importing, handleImport, onHeaderMeta]);
 
   const handleDelete = async (book: Book, event: { stopPropagation: () => void }) => {
     event.stopPropagation();
@@ -104,32 +124,31 @@ export function Bookshelf({ onOpenBook }: Props) {
     }
   };
 
-  const visibleBooks = books;
+  const visibleBooks = filterBooksByQuery(books, searchQuery);
+  const searching = searchQuery.trim().length > 0;
 
   return (
     <div className="page bookshelf-page">
-      <header className="page-header">
-        <div>
-          <h1>书架</h1>
-          <p className="muted page-subtitle">
-            {loading
-              ? "正在加载…"
-              : visibleBooks.length > 0
-                ? `${visibleBooks.length} 本书 · EPUB / PDF / TXT`
-                : "导入 EPUB / PDF / TXT 开始阅读"}
-          </p>
-        </div>
-        <div className="header-actions">
+      <div className="bookshelf-search">
+        <input
+          type="search"
+          className="bookshelf-search-input"
+          placeholder="搜索书名、作者或标签"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          aria-label="搜索书架"
+        />
+        {searching && (
           <button
             type="button"
-            className="btn primary"
-            onClick={() => void handleImport()}
-            disabled={importing}
+            className="bookshelf-search-clear"
+            aria-label="清除搜索"
+            onClick={() => setSearchQuery("")}
           >
-            {importing ? "导入中…" : "导入书籍"}
+            ×
           </button>
-        </div>
-      </header>
+        )}
+      </div>
 
       {allTags.length > 0 && (
         <div className="bookshelf-tag-filter">
@@ -158,7 +177,7 @@ export function Bookshelf({ onOpenBook }: Props) {
 
       {loading ? (
         <div className="empty">加载中…</div>
-      ) : visibleBooks.length === 0 ? (
+      ) : books.length === 0 ? (
         <div className="empty">
           <p>{activeTagId ? "该标签下暂无书籍" : "书架还是空的"}</p>
           {!activeTagId && (
@@ -166,6 +185,13 @@ export function Bookshelf({ onOpenBook }: Props) {
               导入第一本书
             </button>
           )}
+        </div>
+      ) : visibleBooks.length === 0 ? (
+        <div className="empty">
+          <p>未找到「{searchQuery.trim()}」相关书籍</p>
+          <button type="button" className="btn secondary" onClick={() => setSearchQuery("")}>
+            清除搜索
+          </button>
         </div>
       ) : (
         <div className="book-grid">

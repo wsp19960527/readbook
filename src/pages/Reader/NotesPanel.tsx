@@ -124,19 +124,23 @@ export function NotesPanel({ bookId, selectionAnchor, onJumpToQuote }: Props) {
 
   return (
     <div className="sidebar-block notes-panel">
-      <div className="sidebar-block-header">
-        <h3>笔记 ({notes.length})</h3>
-        <div className="notes-panel-actions">
-          <button type="button" className="btn link" onClick={() => void handleExport()}>
+      <div className="reader-panel-toolbar">
+        <span className="reader-panel-meta">{notes.length} 条笔记</span>
+        <div className="reader-panel-toolbar-actions">
+          <button
+            type="button"
+            className="reader-panel-btn"
+            onClick={() => void handleExport()}
+          >
             导出
           </button>
           <button
             type="button"
-            className="btn secondary"
+            className="reader-panel-btn primary"
             disabled={saving}
             onClick={() => void handleCreate()}
           >
-            新建
+            {saving ? "创建中…" : "新建"}
           </button>
         </div>
       </div>
@@ -144,12 +148,15 @@ export function NotesPanel({ bookId, selectionAnchor, onJumpToQuote }: Props) {
       {exportMessage && <p className="muted export-message">{exportMessage}</p>}
       {error && <p className="banner error">{error}</p>}
 
+      {notes.length === 0 ? (
+        <p className="reader-panel-empty">选中正文后可带引用创建笔记，也可直接新建空白笔记。</p>
+      ) : (
       <ul className="notes-list">
         {notes.map((note) => {
           const quote = parseNoteQuoteAnchor(note.anchor);
           const canJump = Boolean(quote && onJumpToQuote);
           return (
-          <li key={note.id}>
+          <li key={note.id} className="notes-list-row">
             <button
               type="button"
               className={activeId === note.id ? "notes-list-item active" : "notes-list-item"}
@@ -162,26 +169,29 @@ export function NotesPanel({ bookId, selectionAnchor, onJumpToQuote }: Props) {
               <strong>{note.title}</strong>
               <span>{tiptapDocToPlainText(parseTiptapDoc(note.content_json)).slice(0, 60)}</span>
             </button>
-            {canJump && (
+            <div className="notes-list-row-actions">
+              {canJump && (
+                <button
+                  type="button"
+                  className="reader-panel-btn"
+                  onClick={() => onJumpToQuote?.(quote!)}
+                >
+                  原文
+                </button>
+              )}
               <button
                 type="button"
-                className="btn link notes-jump"
-                onClick={() => onJumpToQuote?.(quote!)}
+                className="reader-panel-btn danger"
+                onClick={() => void handleDelete(note.id)}
               >
-                原文
+                删除
               </button>
-            )}
-            <button
-              type="button"
-              className="btn link notes-delete"
-              onClick={() => void handleDelete(note.id)}
-            >
-              删除
-            </button>
+            </div>
           </li>
           );
         })}
       </ul>
+      )}
 
       {activeNote && (
         <div className="notes-editor-block">

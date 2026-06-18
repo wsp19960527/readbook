@@ -11,8 +11,12 @@ export function formatInvokeError(error: unknown): string {
   if (error && typeof error === "object") {
     const record = error as Record<string, unknown>;
     if (typeof record.message === "string") {
+      const message = record.message;
+      if (message.includes("API Key 无效") || message.includes("API Key 认证失败")) {
+        return message;
+      }
       const code = typeof record.code === "string" ? record.code : null;
-      return code ? `[${code}] ${record.message}` : record.message;
+      return code && code !== "OTHER" ? `[${code}] ${message}` : message;
     }
   }
   try {

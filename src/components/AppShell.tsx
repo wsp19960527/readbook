@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export type AppRoute = "bookshelf" | "settings";
+export type AppRoute = "bookshelf" | "knowledge" | "stats" | "settings";
 
 interface Props {
   route: AppRoute;
@@ -60,6 +60,22 @@ export function AppShell({
             >
               书架
               {countLabel}
+            </button>
+            <button
+              type="button"
+              className={`app-nav-item${route === "knowledge" ? " active" : ""}`}
+              aria-current={route === "knowledge" ? "page" : undefined}
+              onClick={() => onNavigate("knowledge")}
+            >
+              知识库
+            </button>
+            <button
+              type="button"
+              className={`app-nav-item${route === "stats" ? " active" : ""}`}
+              aria-current={route === "stats" ? "page" : undefined}
+              onClick={() => onNavigate("stats")}
+            >
+              统计
             </button>
           </nav>
           <nav className="app-nav" aria-label="设置">

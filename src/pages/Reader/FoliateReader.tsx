@@ -59,6 +59,7 @@ import { SelectionToolbar } from "./SelectionToolbar";
 import { WordLookupPanel } from "./WordLookupPanel";
 import { NotesPanel } from "./NotesPanel";
 import { SummaryPanel } from "./SummaryPanel";
+import { MindmapPanel } from "./MindmapPanel";
 import { AIChatPanel } from "./AIChatPanel";
 import { extractLookupWord } from "../../lib/lookup-word";
 import {
@@ -823,6 +824,12 @@ export function FoliateReader({ bookId, onBack }: Props) {
         {activeTool === "summary" && (
           <ReaderToolPanel active="summary" onClose={() => setActiveTool(null)}>
             <SummaryPanel bookId={bookId} chapters={chapters} />
+          </ReaderToolPanel>
+        )}
+
+        {activeTool === "mindmap" && (
+          <ReaderToolPanel active="mindmap" onClose={() => setActiveTool(null)}>
+            <MindmapPanel bookId={bookId} />
           </ReaderToolPanel>
         )}
 

@@ -12,6 +12,7 @@ import { SelectionToolbar } from "./SelectionToolbar";
 import { WordLookupPanel } from "./WordLookupPanel";
 import { NotesPanel } from "./NotesPanel";
 import { SummaryPanel } from "./SummaryPanel";
+import { MindmapPanel } from "./MindmapPanel";
 import { AIChatPanel } from "./AIChatPanel";
 import { citationJumpQuote } from "../../lib/ai/citations";
 import { extractLookupWord } from "../../lib/lookup-word";
@@ -590,6 +591,12 @@ export function TxtReader({ bookId, onBack }: Props) {
               currentChapterId={currentChapter?.id}
               currentChapterTitle={currentChapter?.title}
             />
+          </ReaderToolPanel>
+        )}
+
+        {activeTool === "mindmap" && (
+          <ReaderToolPanel active="mindmap" onClose={() => setActiveTool(null)}>
+            <MindmapPanel bookId={bookId} />
           </ReaderToolPanel>
         )}
 

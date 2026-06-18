@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getBook, usesFoliateRenderer } from "../../lib/tauri";
+import { useReadingTimer } from "../../hooks/useReadingTimer";
 import { FoliateReader } from "./FoliateReader";
 import { TxtReader } from "./TxtReader";
 
@@ -11,6 +12,8 @@ interface Props {
 export function Reader({ bookId, onBack }: Props) {
   const [format, setFormat] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useReadingTimer(bookId);
 
   useEffect(() => {
     void (async () => {

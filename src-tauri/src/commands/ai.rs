@@ -1,8 +1,10 @@
 use crate::error::CommandError;
 use crate::models::{
-    AiMessage, AskQuestionInput, GenerateSummaryInput, IndexProgress, RAGResponse, Summary,
+    AiMessage, AskQuestionInput, GenerateMindmapInput, GenerateSummaryInput, IndexProgress,
+    Mindmap, RAGResponse, Summary,
 };
 use crate::services::index_pipeline::{get_index_progress, index_book_vectors};
+use crate::services::mindmap_service::{generate_mindmap, get_book_mindmap as fetch_book_mindmap};
 use crate::services::rag_service::{ask_question, list_chat_history};
 use crate::services::summary_service::{generate_summary, list_summaries};
 use crate::commands::AppState;
@@ -77,6 +79,26 @@ pub async fn get_book_summaries(
     book_id: String,
 ) -> Result<Vec<Summary>, CommandError> {
     list_summaries(&state.pool, &book_id)
+        .await
+        .map_err(CommandError::from)
+}
+
+#[tauri::command]
+pub async fn generate_book_mindmap(
+    state: State<'_, AppState>,
+    input: GenerateMindmapInput,
+) -> Result<Mindmap, CommandError> {
+    generate_mindmap(&state.pool, input)
+        .await
+        .map_err(CommandError::from)
+}
+
+#[tauri::command]
+pub async fn get_book_mindmap(
+    state: State<'_, AppState>,
+    book_id: String,
+) -> Result<Option<Mindmap>, CommandError> {
+    fetch_book_mindmap(&state.pool, &book_id)
         .await
         .map_err(CommandError::from)
 }

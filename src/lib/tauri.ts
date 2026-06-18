@@ -17,6 +17,8 @@ import type {
   CreateNoteInput,
   UpdateNoteInput,
   GetNotesFilter,
+  GetKnowledgeFilter,
+  KnowledgeItem,
   UpdateAnnotationInput,
   Tag,
   Summary,
@@ -24,6 +26,11 @@ import type {
   RAGResponse,
   AskQuestionInput,
   GenerateSummaryInput,
+  GenerateMindmapInput,
+  Mindmap,
+  RecordReadingTimeInput,
+  GetReadingStatsFilter,
+  ReadingStats,
   IndexProgress,
 } from "../types";
 
@@ -115,6 +122,12 @@ export async function getNotes(filter: GetNotesFilter = {}): Promise<Note[]> {
   return invoke("get_notes", { filter });
 }
 
+export async function getKnowledgeItems(
+  filter: GetKnowledgeFilter = {},
+): Promise<KnowledgeItem[]> {
+  return invoke("get_knowledge_items", { filter });
+}
+
 export async function exportNotesMarkdown(bookId: string): Promise<string | null> {
   return invoke("export_notes_markdown", { bookId });
 }
@@ -194,4 +207,22 @@ export async function generateBookSummary(input: GenerateSummaryInput): Promise<
 
 export async function getBookSummaries(bookId: string): Promise<Summary[]> {
   return invoke("get_book_summaries", { bookId });
+}
+
+export async function generateBookMindmap(input: GenerateMindmapInput): Promise<Mindmap> {
+  return invoke("generate_book_mindmap", { input });
+}
+
+export async function getBookMindmap(bookId: string): Promise<Mindmap | null> {
+  return invoke("get_book_mindmap", { bookId });
+}
+
+export async function recordReadingTime(input: RecordReadingTimeInput): Promise<void> {
+  return invoke("record_reading_time", { input });
+}
+
+export async function getReadingStats(
+  filter: GetReadingStatsFilter = {},
+): Promise<ReadingStats> {
+  return invoke("get_reading_stats", { filter });
 }

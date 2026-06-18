@@ -191,6 +191,30 @@ pub struct GetNotesFilter {
     pub book_id: Option<String>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct KnowledgeItem {
+    pub id: String,
+    /// `note` | `annotation`
+    pub kind: String,
+    pub book_id: Option<String>,
+    pub book_title: Option<String>,
+    pub title: String,
+    pub preview: String,
+    pub anchor: Option<String>,
+    pub mark_type: Option<String>,
+    pub color: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct GetKnowledgeFilter {
+    pub book_id: Option<String>,
+    pub tag_id: Option<String>,
+    /// `note` | `annotation`
+    pub kind: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct BookImportResult {
     pub success: bool,
@@ -258,6 +282,27 @@ pub struct Summary {
     pub created_at: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MindmapNode {
+    pub title: String,
+    #[serde(default)]
+    pub children: Vec<MindmapNode>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
+pub struct Mindmap {
+    pub id: String,
+    pub book_id: String,
+    pub content_json: String,
+    pub model: String,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GenerateMindmapInput {
+    pub book_id: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
 pub struct AiMessage {
     pub id: String,
@@ -303,6 +348,54 @@ pub struct IndexProgress {
     pub book_id: String,
     pub index_status: String,
     pub chunk_count: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
+pub struct ReadingSession {
+    pub id: String,
+    pub book_id: String,
+    pub day: String,
+    pub started_at: String,
+    pub ended_at: String,
+    pub duration_seconds: i64,
+    pub pages_read: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RecordReadingTimeInput {
+    pub book_id: String,
+    pub duration_seconds: i64,
+    /// Local calendar date `YYYY-MM-DD` from the client.
+    pub local_date: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct GetReadingStatsFilter {
+    pub days: Option<i64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DailyReadingStat {
+    pub date: String,
+    pub seconds: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct BookReadingStat {
+    pub book_id: String,
+    pub title: String,
+    pub seconds: i64,
+    pub progress: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ReadingStats {
+    pub total_seconds: i64,
+    pub today_seconds: i64,
+    pub week_seconds: i64,
+    pub streak_days: i64,
+    pub daily: Vec<DailyReadingStat>,
+    pub by_book: Vec<BookReadingStat>,
 }
 
 fn default_mark_type() -> String {

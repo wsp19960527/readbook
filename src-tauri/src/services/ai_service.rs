@@ -18,6 +18,34 @@ struct ChatMessage {
     content: Option<serde_json::Value>,
 }
 
+fn format_llm_api_error(status: u16, text: &str) -> String {
+    if let Ok(json) = serde_json::from_str::<serde_json::Value>(text) {
+        let code = json
+            .pointer("/error/code")
+            .and_then(|value| value.as_str())
+            .unwrap_or("");
+        let message = json
+            .pointer("/error/message")
+            .and_then(|value| value.as_str())
+            .unwrap_or("");
+
+        if code == "invalid_api_key" || message.contains("Incorrect API key") {
+            return "API Key 无效或未授权。请在阿里云百炼控制台创建「按量计费」API Key（sk- 开头，不是 sk-sp-），\
+                    在「设置 → 按量计费」中填写并点击「保存设置」后重试。\
+                    文档：https://help.aliyun.com/zh/model-studio/error-code#apikey-error"
+                .into();
+        }
+    }
+
+    if status == 401 {
+        return "API Key 认证失败（401）。请确认使用百炼按量计费 sk- Key，Base URL 为 \
+                https://dashscope.aliyuncs.com/compatible-mode/v1 ，并在设置页保存后再试。"
+            .into();
+    }
+
+    format!("LLM API 错误 ({status}): {text}")
+}
+
 fn extract_message_content(message: &ChatMessage) -> Option<String> {
     match message.content.as_ref()? {
         serde_json::Value::String(text) => {
@@ -78,9 +106,11 @@ pub async fn chat_completion(
         "temperature": settings.llm_temperature,
     });
 
+    let api_key = settings.llm_api_key.trim();
+
     let response = client
         .post(url)
-        .bearer_auth(&settings.llm_api_key)
+        .bearer_auth(api_key)
         .json(&body)
         .send()
         .await
@@ -89,7 +119,7 @@ pub async fn chat_completion(
     if !response.status().is_success() {
         let status = response.status();
         let text = response.text().await.unwrap_or_default();
-        return Err(AppError::Other(format!("LLM API 错误 ({status}): {text}")));
+        return Err(AppError::Other(format_llm_api_error(status.as_u16(), &text)));
     }
 
     let parsed: ChatResponse = response

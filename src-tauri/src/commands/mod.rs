@@ -1,6 +1,8 @@
 mod ai;
+mod knowledge;
 mod notes;
 mod reader;
+mod stats;
 
 use crate::db;
 use crate::error::CommandError;
@@ -121,5 +123,7 @@ pub async fn get_data_dir(state: State<'_, AppState>) -> Result<String, CommandE
 }
 
 pub use ai::*;
+pub use knowledge::*;
 pub use notes::*;
 pub use reader::*;
+pub use stats::*;

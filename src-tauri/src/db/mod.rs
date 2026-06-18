@@ -1,6 +1,6 @@
 use crate::error::AppResult;
 use crate::models::{
-    AiMessage, Annotation, AppSettings, Book, Chapter, ChunkRecord, GetBooksFilter, Note,
+    AiMessage, Annotation, AppSettings, Book, Chapter, ChunkRecord, GetBooksFilter, Mindmap, Note,
     ReadingProgressInput, Summary, Tag,
 };
 use sqlx::{sqlite::SqliteConnectOptions, SqlitePool};
@@ -13,6 +13,8 @@ const MIGRATION_004: &str = include_str!("migrations/004_dict_entries.sql");
 const MIGRATION_005: &str = include_str!("migrations/005_notes.sql");
 const MIGRATION_006: &str = include_str!("migrations/006_tags.sql");
 const MIGRATION_007: &str = include_str!("migrations/007_rag.sql");
+const MIGRATION_008: &str = include_str!("migrations/008_mindmaps.sql");
+const MIGRATION_009: &str = include_str!("migrations/009_reading_sessions.sql");
 
 pub async fn init_pool(db_path: &str) -> AppResult<SqlitePool> {
     let options = SqliteConnectOptions::from_str(&format!("sqlite:{db_path}"))?
@@ -95,6 +97,20 @@ async fn run_migrations(pool: &SqlitePool) -> AppResult<()> {
             sqlx::query(statement).execute(pool).await?;
         }
         mark_migration(pool, 7).await?;
+    }
+
+    if current < 8 {
+        for statement in MIGRATION_008.split(';').map(str::trim).filter(|s| !s.is_empty()) {
+            sqlx::query(statement).execute(pool).await?;
+        }
+        mark_migration(pool, 8).await?;
+    }
+
+    if current < 9 {
+        for statement in MIGRATION_009.split(';').map(str::trim).filter(|s| !s.is_empty()) {
+            sqlx::query(statement).execute(pool).await?;
+        }
+        mark_migration(pool, 9).await?;
     }
 
     Ok(())
@@ -390,6 +406,101 @@ pub async fn list_summaries(pool: &SqlitePool, book_id: &str) -> AppResult<Vec<S
     Ok(rows)
 }
 
+pub async fn get_mindmap(pool: &SqlitePool, book_id: &str) -> AppResult<Option<Mindmap>> {
+    let row = sqlx::query_as::<_, Mindmap>("SELECT * FROM mindmaps WHERE book_id = ?")
+        .bind(book_id)
+        .fetch_optional(pool)
+        .await?;
+    Ok(row)
+}
+
+pub async fn upsert_mindmap(pool: &SqlitePool, mindmap: &Mindmap) -> AppResult<()> {
+    sqlx::query("DELETE FROM mindmaps WHERE book_id = ?")
+        .bind(&mindmap.book_id)
+        .execute(pool)
+        .await?;
+    sqlx::query(
+        r#"
+        INSERT INTO mindmaps (id, book_id, content_json, model, created_at)
+        VALUES (?, ?, ?, ?, ?)
+        "#,
+    )
+    .bind(&mindmap.id)
+    .bind(&mindmap.book_id)
+    .bind(&mindmap.content_json)
+    .bind(&mindmap.model)
+    .bind(&mindmap.created_at)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+pub async fn insert_reading_session(
+    pool: &SqlitePool,
+    session: &crate::models::ReadingSession,
+) -> AppResult<()> {
+    sqlx::query(
+        r#"
+        INSERT INTO reading_sessions (
+            id, book_id, day, started_at, ended_at, duration_seconds, pages_read
+        ) VALUES (?, ?, ?, ?, ?, ?, ?)
+        "#,
+    )
+    .bind(&session.id)
+    .bind(&session.book_id)
+    .bind(&session.day)
+    .bind(&session.started_at)
+    .bind(&session.ended_at)
+    .bind(session.duration_seconds)
+    .bind(session.pages_read)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+pub async fn sum_reading_seconds_by_day(
+    pool: &SqlitePool,
+    since_day: &str,
+) -> AppResult<Vec<(String, i64)>> {
+    let rows = sqlx::query_as::<_, (String, i64)>(
+        "SELECT day, COALESCE(SUM(duration_seconds), 0) AS seconds
+         FROM reading_sessions
+         WHERE day >= ?
+         GROUP BY day
+         ORDER BY day ASC",
+    )
+    .bind(since_day)
+    .fetch_all(pool)
+    .await?;
+    Ok(rows)
+}
+
+pub async fn sum_reading_seconds_by_book(
+    pool: &SqlitePool,
+    since_day: &str,
+) -> AppResult<Vec<(String, i64)>> {
+    let rows = sqlx::query_as::<_, (String, i64)>(
+        "SELECT book_id, COALESCE(SUM(duration_seconds), 0) AS seconds
+         FROM reading_sessions
+         WHERE day >= ?
+         GROUP BY book_id
+         ORDER BY seconds DESC",
+    )
+    .bind(since_day)
+    .fetch_all(pool)
+    .await?;
+    Ok(rows)
+}
+
+pub async fn total_reading_seconds(pool: &SqlitePool) -> AppResult<i64> {
+    let row: (i64,) = sqlx::query_as(
+        "SELECT COALESCE(SUM(duration_seconds), 0) FROM reading_sessions",
+    )
+    .fetch_one(pool)
+    .await?;
+    Ok(row.0)
+}
+
 pub async fn insert_ai_message(pool: &SqlitePool, message: &AiMessage) -> AppResult<()> {
     sqlx::query(
         r#"
@@ -516,6 +627,33 @@ pub async fn list_annotations(pool: &SqlitePool, book_id: &str) -> AppResult<Vec
     .bind(book_id)
     .fetch_all(pool)
     .await?;
+    Ok(rows)
+}
+
+pub async fn list_annotations_scoped(
+    pool: &SqlitePool,
+    book_ids: Option<&[String]>,
+) -> AppResult<Vec<Annotation>> {
+    let rows = if let Some(ids) = book_ids {
+        if ids.is_empty() {
+            return Ok(vec![]);
+        }
+        let placeholders = ids.iter().map(|_| "?").collect::<Vec<_>>().join(", ");
+        let sql = format!(
+            "SELECT * FROM annotations WHERE book_id IN ({placeholders}) ORDER BY updated_at DESC"
+        );
+        let mut query = sqlx::query_as::<_, Annotation>(&sql);
+        for id in ids {
+            query = query.bind(id);
+        }
+        query.fetch_all(pool).await?
+    } else {
+        sqlx::query_as::<_, Annotation>(
+            "SELECT * FROM annotations ORDER BY updated_at DESC",
+        )
+        .fetch_all(pool)
+        .await?
+    };
     Ok(rows)
 }
 
@@ -709,10 +847,12 @@ pub async fn load_settings(pool: &SqlitePool) -> AppResult<AppSettings> {
 }
 
 pub async fn save_settings(pool: &SqlitePool, settings: &AppSettings) -> AppResult<()> {
-    set_setting(pool, "llm.provider", &settings.llm_provider).await?;
-    set_setting(pool, "llm.base_url", &settings.llm_base_url).await?;
-    set_setting(pool, "llm.model", &settings.llm_model).await?;
-    set_setting(pool, "llm.api_key", &settings.llm_api_key).await?;
+    let llm_base_url = settings.llm_base_url.trim();
+    let llm_api_key = settings.llm_api_key.trim();
+    set_setting(pool, "llm.provider", settings.llm_provider.trim()).await?;
+    set_setting(pool, "llm.base_url", llm_base_url).await?;
+    set_setting(pool, "llm.model", settings.llm_model.trim()).await?;
+    set_setting(pool, "llm.api_key", llm_api_key).await?;
     set_setting(pool, "llm.max_tokens", &settings.llm_max_tokens.to_string()).await?;
     set_setting(
         pool,

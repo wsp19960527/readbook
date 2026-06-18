@@ -65,6 +65,11 @@ pub fn run() {
             commands::get_ai_messages,
             commands::generate_book_summary,
             commands::get_book_summaries,
+            commands::get_knowledge_items,
+            commands::generate_book_mindmap,
+            commands::get_book_mindmap,
+            commands::record_reading_time,
+            commands::get_reading_stats,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

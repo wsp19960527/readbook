@@ -134,6 +134,30 @@ export interface GetNotesFilter {
   book_id?: string | null;
 }
 
+export type KnowledgeKind = "note" | "annotation";
+
+export interface KnowledgeItem {
+  id: string;
+  kind: KnowledgeKind;
+  book_id?: string | null;
+  book_title?: string | null;
+  title: string;
+  preview: string;
+  anchor?: string | null;
+  mark_type?: string | null;
+  color?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GetKnowledgeFilter {
+  book_id?: string | null;
+  tag_id?: string | null;
+  kind?: KnowledgeKind | null;
+}
+
+export type KnowledgeViewMode = "timeline" | "by-book";
+
 export interface ReaderState {
   book: Book;
   chapters: Chapter[];
@@ -163,6 +187,8 @@ export interface AppSettings {
 
 export type Page =
   | { name: "bookshelf" }
+  | { name: "knowledge" }
+  | { name: "stats" }
   | { name: "settings" }
   | { name: "reader"; bookId: string };
 
@@ -212,6 +238,54 @@ export interface GenerateSummaryInput {
   book_id: string;
   summary_type: string;
   chapter_id?: string | null;
+}
+
+export interface MindmapTreeNode {
+  title: string;
+  children?: MindmapTreeNode[];
+}
+
+export interface Mindmap {
+  id: string;
+  book_id: string;
+  content_json: string;
+  model: string;
+  created_at: string;
+}
+
+export interface GenerateMindmapInput {
+  book_id: string;
+}
+
+export interface RecordReadingTimeInput {
+  book_id: string;
+  duration_seconds: number;
+  local_date: string;
+}
+
+export interface GetReadingStatsFilter {
+  days?: number | null;
+}
+
+export interface DailyReadingStat {
+  date: string;
+  seconds: number;
+}
+
+export interface BookReadingStat {
+  book_id: string;
+  title: string;
+  seconds: number;
+  progress: number;
+}
+
+export interface ReadingStats {
+  total_seconds: number;
+  today_seconds: number;
+  week_seconds: number;
+  streak_days: number;
+  daily: DailyReadingStat[];
+  by_book: BookReadingStat[];
 }
 
 export interface IndexProgress {

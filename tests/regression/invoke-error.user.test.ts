@@ -22,6 +22,15 @@ describe("formatInvokeError", () => {
         code: "OTHER",
         message: "LLM API 错误 (401): invalid api key",
       }),
-    ).toBe("[OTHER] LLM API 错误 (401): invalid api key");
+    ).toBe("LLM API 错误 (401): invalid api key");
+  });
+
+  it("shows friendly api key message without OTHER prefix", () => {
+    expect(
+      formatInvokeError({
+        code: "OTHER",
+        message: "API Key 无效或未授权。请在阿里云百炼控制台创建",
+      }),
+    ).toBe("API Key 无效或未授权。请在阿里云百炼控制台创建");
   });
 });

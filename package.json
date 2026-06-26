@@ -5,6 +5,7 @@
   "type": "module",
   "packageManager": "pnpm@10.11.0",
   "scripts": {
+    "setup": "node scripts/setup.mjs",
     "dev": "node scripts/sync-foliate.mjs && vite",
     "build": "node scripts/sync-foliate.mjs && tsc && vite build",
     "preview": "vite preview",

@@ -1,7 +1,10 @@
 use crate::db;
 use crate::error::CommandError;
-use crate::models::{CreateNoteInput, GetNotesFilter, Note, UpdateNoteInput};
-use crate::services::{export_service, note_service};
+use crate::models::{
+    CreateNoteInput, GetNoteGraphFilter, GetNotesFilter, GraphData, LinkNotesInput, Note,
+    NoteLink, UpdateNoteInput,
+};
+use crate::services::{export_service, note_graph_service, note_service};
 use std::fs;
 use tauri::State;
 use tauri_plugin_dialog::DialogExt;
@@ -58,7 +61,7 @@ pub async fn export_notes_markdown(
     let notes = db::list_notes(&state.pool, Some(&book_id)).await?;
     let markdown = export_service::render_notes_markdown(&book, &notes);
 
-    let default_name = format!("{}-notes.md", sanitize_filename(&book.title));
+    let default_name = format!("{}-notes.md", export_service::sanitize_filename(&book.title));
     let save_path = app
         .dialog()
         .file()
@@ -81,8 +84,39 @@ pub async fn export_notes_markdown(
     Ok(Some(path.to_string_lossy().to_string()))
 }
 
-fn sanitize_filename(name: &str) -> String {
-    name.chars()
-        .map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' })
-        .collect()
+#[tauri::command]
+pub async fn link_notes(
+    state: State<'_, AppState>,
+    input: LinkNotesInput,
+) -> Result<NoteLink, CommandError> {
+    note_graph_service::link_notes(&state.pool, input)
+        .await
+        .map_err(Into::into)
+}
+
+#[tauri::command]
+pub async fn unlink_notes(
+    state: State<'_, AppState>,
+    source_id: String,
+    target_id: String,
+    link_type: Option<String>,
+) -> Result<(), CommandError> {
+    note_graph_service::unlink_notes(
+        &state.pool,
+        &source_id,
+        &target_id,
+        link_type.as_deref(),
+    )
+    .await
+    .map_err(Into::into)
+}
+
+#[tauri::command]
+pub async fn get_note_graph(
+    state: State<'_, AppState>,
+    filter: GetNoteGraphFilter,
+) -> Result<GraphData, CommandError> {
+    note_graph_service::get_note_graph(&state.pool, filter)
+        .await
+        .map_err(Into::into)
 }

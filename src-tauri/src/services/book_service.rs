@@ -2,6 +2,7 @@ use crate::db;
 use crate::error::{AppError, AppResult};
 use crate::models::{now_iso, Book, BookImportResult};
 use crate::parser;
+use crate::services::folder_import_service::canonical_import_key;
 use crate::storage::DataPaths;
 use sqlx::SqlitePool;
 use std::fs;
@@ -39,6 +40,11 @@ async fn import_book_inner(
         return Err(AppError::IoError(format!("file not found: {source_path}")));
     }
 
+    let source_key = canonical_import_key(&path);
+    if let Some(existing) = db::find_book_by_source_import_path(pool, &source_key).await? {
+        return Ok(existing);
+    }
+
     let meta = parser::parse_metadata(&path)?;
     let book_id = Uuid::new_v4().to_string();
     let stored_path = paths.copy_book_file(&book_id, &path, &meta.format)?;
@@ -53,6 +59,7 @@ async fn import_book_inner(
         language: meta.language,
         format: meta.format,
         file_path: stored_path,
+        source_import_path: Some(source_key),
         cover_path: None,
         page_count: meta.page_count,
         progress: 0.0,

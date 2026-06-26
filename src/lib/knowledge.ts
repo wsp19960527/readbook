@@ -86,5 +86,7 @@ export function countByKind(items: KnowledgeItem[]): { notes: number; annotation
 }
 
 export function viewModeLabel(mode: KnowledgeViewMode): string {
-  return mode === "timeline" ? "时间线" : "按书";
+  if (mode === "timeline") return "时间线";
+  if (mode === "graph") return "图谱";
+  return "按书";
 }

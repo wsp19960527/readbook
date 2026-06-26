@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { listen } from "@tauri-apps/api/event";
 import type { Book, Tag } from "../../types";
 import {
   addBookTag,
@@ -8,8 +9,10 @@ import {
   getBooks,
   getTags,
   pickAndImportBooks,
+  pickAndImportFolder,
   removeBookTag,
 } from "../../lib/tauri";
+import { formatImportFolderSummary, importFailureMessages } from "../../lib/folder-import";
 import { formatLastReadLabel, filterBooksByQuery } from "../../lib/bookshelf";
 import type { BookImportResult } from "../../types";
 
@@ -18,6 +21,7 @@ export interface BookshelfHeaderMeta {
   loading: boolean;
   importing: boolean;
   import: () => void;
+  importFolder: () => void;
 }
 
 interface Props {
@@ -35,6 +39,7 @@ export function Bookshelf({ onOpenBook, onHeaderMeta }: Props) {
   const [tagDrafts, setTagDrafts] = useState<Record<string, string>>({});
   const [tagEditingBookId, setTagEditingBookId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [importMessage, setImportMessage] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -74,6 +79,41 @@ export function Bookshelf({ onOpenBook, onHeaderMeta }: Props) {
     }
   }, [refresh]);
 
+  const handleImportFolder = useCallback(async () => {
+    setImporting(true);
+    setError(null);
+    setImportMessage(null);
+    try {
+      const result = await pickAndImportFolder();
+      if (!result) return;
+      setImportMessage(formatImportFolderSummary(result));
+      const failures = importFailureMessages(result);
+      if (failures) setError(failures);
+      await refresh();
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setImporting(false);
+    }
+  }, [refresh]);
+
+  useEffect(() => {
+    let mounted = true;
+    let unlisten: (() => void) | undefined;
+    void listen("books-imported", () => {
+      if (mounted) {
+        setImportMessage("监控文件夹检测到新书，已自动导入");
+        void refresh();
+      }
+    }).then((fn) => {
+      unlisten = fn;
+    });
+    return () => {
+      mounted = false;
+      unlisten?.();
+    };
+  }, [refresh]);
+
   useEffect(() => {
     onHeaderMeta?.({
       bookCount: books.length,
@@ -82,8 +122,11 @@ export function Bookshelf({ onOpenBook, onHeaderMeta }: Props) {
       import: () => {
         void handleImport();
       },
+      importFolder: () => {
+        void handleImportFolder();
+      },
     });
-  }, [books.length, loading, importing, handleImport, onHeaderMeta]);
+  }, [books.length, loading, importing, handleImport, handleImportFolder, onHeaderMeta]);
 
   const handleDelete = async (book: Book, event: { stopPropagation: () => void }) => {
     event.stopPropagation();
@@ -173,6 +216,7 @@ export function Bookshelf({ onOpenBook, onHeaderMeta }: Props) {
         </div>
       )}
 
+      {importMessage && <div className="banner success">{importMessage}</div>}
       {error && <div className="banner error">{error}</div>}
 
       {loading ? (
@@ -181,9 +225,14 @@ export function Bookshelf({ onOpenBook, onHeaderMeta }: Props) {
         <div className="empty">
           <p>{activeTagId ? "该标签下暂无书籍" : "书架还是空的"}</p>
           {!activeTagId && (
-            <button type="button" className="btn primary" onClick={() => void handleImport()}>
-              导入第一本书
-            </button>
+            <div className="bookshelf-empty-actions">
+              <button type="button" className="btn primary" onClick={() => void handleImport()}>
+                导入书籍
+              </button>
+              <button type="button" className="btn secondary" onClick={() => void handleImportFolder()}>
+                导入文件夹
+              </button>
+            </div>
           )}
         </div>
       ) : visibleBooks.length === 0 ? (

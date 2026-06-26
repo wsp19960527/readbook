@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { Book, KnowledgeItem, KnowledgeKind, KnowledgeViewMode, Tag } from "../../types";
+import type {
+  Book,
+  KnowledgeExportFormat,
+  KnowledgeItem,
+  KnowledgeKind,
+  KnowledgeViewMode,
+  Tag,
+} from "../../types";
 import {
   buildKnowledgeFilterInput,
   bookOptionsFromItems,
@@ -10,7 +17,13 @@ import {
   knowledgeKindLabel,
   viewModeLabel,
 } from "../../lib/knowledge";
-import { getBooks, getKnowledgeItems, getTags } from "../../lib/tauri";
+import {
+  exportFormatLabel,
+  formatExportResultMessage,
+  KNOWLEDGE_EXPORT_FORMATS,
+} from "../../lib/knowledge-export";
+import { exportKnowledge, getBooks, getKnowledgeItems, getTags } from "../../lib/tauri";
+import { KnowledgeGraphPanel } from "./KnowledgeGraphPanel";
 
 interface Props {
   onOpenBook: (bookId: string) => void;
@@ -29,6 +42,9 @@ export function KnowledgeBase({ onOpenBook }: Props) {
   const [activeTagId, setActiveTagId] = useState<string | null>(null);
   const [activeBookId, setActiveBookId] = useState<string | null>(null);
   const [kindFilter, setKindFilter] = useState<KindFilter>("all");
+  const [exportFormat, setExportFormat] = useState<KnowledgeExportFormat>("markdown");
+  const [exporting, setExporting] = useState(false);
+  const [exportMessage, setExportMessage] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -81,6 +97,29 @@ export function KnowledgeBase({ onOpenBook }: Props) {
       onOpenBook(item.book_id);
     }
   };
+
+  const handleExport = async () => {
+    setExporting(true);
+    setExportMessage(null);
+    try {
+      const kind = kindFilter === "all" ? null : kindFilter;
+      const filter = buildKnowledgeFilterInput({
+        bookId: activeBookId,
+        tagId: activeTagId,
+        kind,
+      });
+      const result = await exportKnowledge({ filter, format: exportFormat });
+      if (result) {
+        setExportMessage(formatExportResultMessage(result));
+      }
+    } catch (e) {
+      setExportMessage(String(e));
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const activeExportHint = KNOWLEDGE_EXPORT_FORMATS.find((item) => item.id === exportFormat)?.hint;
 
   const renderItem = (item: KnowledgeItem) => {
     const kindClass = item.kind === "note" ? "note" : "annotation";
@@ -136,21 +175,56 @@ export function KnowledgeBase({ onOpenBook }: Props) {
               : `${filteredItems.length} 条 · ${stats.notes} 笔记 · ${stats.annotations} 标注`}
           </p>
         </div>
-        <div className="kb-view-tabs" role="tablist" aria-label="视图模式">
-          {(["timeline", "by-book"] as const).map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              role="tab"
-              aria-selected={viewMode === mode}
-              className={`kb-view-tab${viewMode === mode ? " active" : ""}`}
-              onClick={() => setViewMode(mode)}
+        <div className="kb-header-actions">
+          <div className="kb-view-tabs" role="tablist" aria-label="视图模式">
+            {(["timeline", "by-book", "graph"] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                role="tab"
+                aria-selected={viewMode === mode}
+                className={`kb-view-tab${viewMode === mode ? " active" : ""}`}
+                onClick={() => setViewMode(mode)}
+              >
+                {viewModeLabel(mode)}
+              </button>
+            ))}
+          </div>
+          {viewMode !== "graph" && (
+          <div className="kb-export-bar">
+            <label className="kb-export-label" htmlFor="kb-export-format">
+              导出
+            </label>
+            <select
+              id="kb-export-format"
+              className="kb-export-select"
+              value={exportFormat}
+              onChange={(event) => setExportFormat(event.target.value as KnowledgeExportFormat)}
+              aria-label="导出格式"
             >
-              {viewModeLabel(mode)}
+              {KNOWLEDGE_EXPORT_FORMATS.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="btn-secondary kb-export-btn"
+              onClick={() => void handleExport()}
+              disabled={exporting || loading}
+            >
+              {exporting ? "导出中…" : `导出${exportFormatLabel(exportFormat)}`}
             </button>
-          ))}
+          </div>
+          )}
         </div>
       </header>
+
+      {activeExportHint && (
+        <p className="kb-export-hint muted">{activeExportHint} · 将应用当前筛选条件</p>
+      )}
+      {exportMessage && <p className="kb-export-message">{exportMessage}</p>}
 
       <div className="bookshelf-search kb-search">
         <input
@@ -239,11 +313,15 @@ export function KnowledgeBase({ onOpenBook }: Props) {
 
       {error && <p className="error-banner">{error}</p>}
 
-      {!loading && filteredItems.length === 0 && !error && (
+      {!loading && filteredItems.length === 0 && !error && viewMode !== "graph" && (
         <div className="kb-empty">
           <p className="kb-empty-title">暂无内容</p>
           <p className="kb-empty-hint">在阅读器中添加笔记或标注后，会出现在这里。</p>
         </div>
+      )}
+
+      {viewMode === "graph" && (
+        <KnowledgeGraphPanel books={books} activeBookId={activeBookId} />
       )}
 
       {viewMode === "timeline" && filteredItems.length > 0 && (

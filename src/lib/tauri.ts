@@ -17,25 +17,79 @@ import type {
   CreateNoteInput,
   UpdateNoteInput,
   GetNotesFilter,
+  NoteLink,
+  LinkNotesInput,
+  GetNoteGraphFilter,
+  GraphData,
   GetKnowledgeFilter,
   KnowledgeItem,
+  ExportKnowledgeInput,
+  ExportKnowledgeResult,
   UpdateAnnotationInput,
   Tag,
   Summary,
   AiMessage,
   RAGResponse,
   AskQuestionInput,
+  AskLibraryQuestionInput,
+  LibraryAiMessage,
   GenerateSummaryInput,
   GenerateMindmapInput,
   Mindmap,
   RecordReadingTimeInput,
   GetReadingStatsFilter,
   ReadingStats,
+  ReviewCardWithBook,
+  GenerateReviewCardsInput,
+  GetReviewCardsFilter,
+  SubmitReviewInput,
+  ReviewQueueSummary,
+  LearningGoalWithProgress,
+  PlanItemWithBook,
+  PlanItem,
+  CreateLearningGoalInput,
+  UpdatePlanItemInput,
+  UserReadingProfile,
+  ReminderSettings,
+  ReminderCheckResult,
+  NoteLink,
+  LinkNotesInput,
+  GetNoteGraphFilter,
+  GraphData,
+  FolderWatchSettings,
+  ImportFolderInput,
+  ImportFolderResult,
   IndexProgress,
 } from "../types";
 
 export async function pickAndImportBooks(): Promise<BookImportResult[]> {
   return invoke("pick_and_import_books");
+}
+
+export async function pickAndImportFolder(): Promise<ImportFolderResult | null> {
+  return invoke("pick_and_import_folder");
+}
+
+export async function importFolder(input: ImportFolderInput): Promise<ImportFolderResult> {
+  return invoke("import_folder", { input });
+}
+
+export async function getFolderWatchSettings(): Promise<FolderWatchSettings> {
+  return invoke("get_folder_watch_settings");
+}
+
+export async function setFolderWatchSettings(
+  settings: FolderWatchSettings,
+): Promise<FolderWatchSettings> {
+  return invoke("set_folder_watch_settings", { settings });
+}
+
+export async function pickWatchFolder(): Promise<string | null> {
+  return invoke("pick_watch_folder");
+}
+
+export async function scanWatchedFolderNow(): Promise<ImportFolderResult | null> {
+  return invoke("scan_watched_folder_now");
 }
 
 export async function getBooks(filter: GetBooksFilter = {}): Promise<Book[]> {
@@ -122,10 +176,32 @@ export async function getNotes(filter: GetNotesFilter = {}): Promise<Note[]> {
   return invoke("get_notes", { filter });
 }
 
+export async function linkNotes(input: LinkNotesInput): Promise<NoteLink> {
+  return invoke("link_notes", { input });
+}
+
+export async function unlinkNotes(
+  sourceId: string,
+  targetId: string,
+  linkType?: string | null,
+): Promise<void> {
+  return invoke("unlink_notes", { sourceId, targetId, linkType });
+}
+
+export async function getNoteGraph(filter: GetNoteGraphFilter = {}): Promise<GraphData> {
+  return invoke("get_note_graph", { filter });
+}
+
 export async function getKnowledgeItems(
   filter: GetKnowledgeFilter = {},
 ): Promise<KnowledgeItem[]> {
   return invoke("get_knowledge_items", { filter });
+}
+
+export async function exportKnowledge(
+  input: ExportKnowledgeInput,
+): Promise<ExportKnowledgeResult | null> {
+  return invoke("export_knowledge", { input });
 }
 
 export async function exportNotesMarkdown(bookId: string): Promise<string | null> {
@@ -197,6 +273,18 @@ export async function askBookQuestion(input: AskQuestionInput): Promise<RAGRespo
   return invoke("ask_book_question", { input });
 }
 
+export async function askLibraryQuestion(input: AskLibraryQuestionInput): Promise<RAGResponse> {
+  return invoke("ask_library_question", { input });
+}
+
+export async function getLibraryAiMessages(): Promise<LibraryAiMessage[]> {
+  return invoke("get_library_ai_messages");
+}
+
+export async function getSearchableBookCount(): Promise<number> {
+  return invoke("get_searchable_book_count");
+}
+
 export async function getAiMessages(bookId: string): Promise<AiMessage[]> {
   return invoke("get_ai_messages", { bookId });
 }
@@ -225,4 +313,70 @@ export async function getReadingStats(
   filter: GetReadingStatsFilter = {},
 ): Promise<ReadingStats> {
   return invoke("get_reading_stats", { filter });
+}
+
+export async function generateReviewCards(
+  input: GenerateReviewCardsInput = {},
+): Promise<number> {
+  return invoke("generate_review_cards", { input });
+}
+
+export async function getReviewCards(
+  filter: GetReviewCardsFilter = {},
+): Promise<ReviewCardWithBook[]> {
+  return invoke("get_review_cards", { filter });
+}
+
+export async function getReviewQueueSummary(): Promise<ReviewQueueSummary> {
+  return invoke("get_review_queue_summary");
+}
+
+export async function submitReview(input: SubmitReviewInput): Promise<ReviewCardWithBook> {
+  return invoke("submit_review", { input });
+}
+
+export async function createLearningGoal(
+  input: CreateLearningGoalInput,
+): Promise<LearningGoalWithProgress> {
+  return invoke("create_learning_goal", { input });
+}
+
+export async function regenerateLearningPlan(
+  goalId: string,
+): Promise<LearningGoalWithProgress> {
+  return invoke("regenerate_learning_plan", { goalId });
+}
+
+export async function getLearningGoals(): Promise<LearningGoalWithProgress[]> {
+  return invoke("get_learning_goals");
+}
+
+export async function getPlanItems(goalId: string): Promise<PlanItemWithBook[]> {
+  return invoke("get_plan_items", { goalId });
+}
+
+export async function updatePlanItem(input: UpdatePlanItemInput): Promise<PlanItem> {
+  return invoke("update_plan_item", { input });
+}
+
+export async function deleteLearningGoal(goalId: string): Promise<void> {
+  return invoke("delete_learning_goal", { goalId });
+}
+
+export async function getUserReadingProfile(): Promise<UserReadingProfile> {
+  return invoke("get_user_reading_profile");
+}
+
+export async function getReminderSettings(): Promise<ReminderSettings> {
+  return invoke("get_reminder_settings");
+}
+
+export async function updateReminderSettings(
+  settings: ReminderSettings,
+): Promise<ReminderSettings> {
+  return invoke("update_reminder_settings", { settings });
+}
+
+export async function checkDueReminders(): Promise<ReminderCheckResult> {
+  return invoke("check_due_reminders");
 }

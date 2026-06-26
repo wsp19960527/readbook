@@ -1,7 +1,10 @@
 mod ai;
+mod import;
 mod knowledge;
+mod learning;
 mod notes;
 mod reader;
+mod review;
 mod stats;
 
 use crate::db;
@@ -9,6 +12,7 @@ use crate::error::CommandError;
 use crate::models::{AppSettings, BookImportResult, AddBookTagInput, GetBooksFilter, RemoveBookTagInput};
 use crate::services::book_service::{delete_book as remove_book, import_book};
 use crate::services::tag_service::{add_book_tag, list_books_with_tags, list_tags, remove_book_tag};
+use crate::services::folder_watch_service::FolderWatchHandle;
 use crate::storage::DataPaths;
 use sqlx::SqlitePool;
 use tauri::State;
@@ -17,6 +21,7 @@ use tauri_plugin_dialog::DialogExt;
 pub struct AppState {
     pub pool: SqlitePool,
     pub paths: DataPaths,
+    pub folder_watch: FolderWatchHandle,
 }
 
 #[tauri::command]
@@ -123,7 +128,10 @@ pub async fn get_data_dir(state: State<'_, AppState>) -> Result<String, CommandE
 }
 
 pub use ai::*;
+pub use import::*;
 pub use knowledge::*;
+pub use learning::*;
 pub use notes::*;
 pub use reader::*;
+pub use review::*;
 pub use stats::*;

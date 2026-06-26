@@ -148,6 +148,7 @@ mod tests {
             language: None,
             format: "epub".into(),
             file_path: format!("/tmp/{id}.epub"),
+            source_import_path: None,
             cover_path: None,
             page_count: None,
             progress: 0.35,

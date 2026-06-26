@@ -1,8 +1,8 @@
 use crate::db;
 use crate::error::AppResult;
-use crate::models::{Annotation, GetKnowledgeFilter, KnowledgeItem, Note};
+use crate::models::{Annotation, Book, Chapter, GetKnowledgeFilter, KnowledgeItem, Note};
 use sqlx::SqlitePool;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 pub async fn list_knowledge_items(
     pool: &SqlitePool,
@@ -150,6 +150,87 @@ fn annotation_to_item(annotation: &Annotation, book_titles: &HashMap<String, Str
     }
 }
 
+#[derive(Debug, Clone)]
+pub struct KnowledgeExportData {
+    pub notes: Vec<Note>,
+    pub annotations: Vec<Annotation>,
+    pub books: HashMap<String, Book>,
+    pub chapters_by_book: HashMap<String, Vec<Chapter>>,
+}
+
+pub async fn load_knowledge_export_data(
+    pool: &SqlitePool,
+    filter: GetKnowledgeFilter,
+) -> AppResult<KnowledgeExportData> {
+    let include_notes = filter.kind.as_deref() != Some("annotation");
+    let include_annotations = filter.kind.as_deref() != Some("note");
+    let scoped_book_ids = resolve_book_scope(pool, &filter).await?;
+
+    if scoped_book_ids.as_ref().is_some_and(|ids| ids.is_empty()) {
+        return Ok(KnowledgeExportData {
+            notes: vec![],
+            annotations: vec![],
+            books: HashMap::new(),
+            chapters_by_book: HashMap::new(),
+        });
+    }
+
+    let mut notes = Vec::new();
+    if include_notes {
+        notes = if let Some(book_id) = filter.book_id.as_deref() {
+            db::list_notes(pool, Some(book_id)).await?
+        } else {
+            let all = db::list_notes(pool, None).await?;
+            match scoped_book_ids.as_ref() {
+                Some(ids) => {
+                    let set: HashSet<&str> = ids.iter().map(String::as_str).collect();
+                    all.into_iter()
+                        .filter(|note| {
+                            note.book_id
+                                .as_deref()
+                                .is_some_and(|id| set.contains(id))
+                        })
+                        .collect()
+                }
+                None => all,
+            }
+        };
+    }
+
+    let mut annotations = Vec::new();
+    if include_annotations {
+        annotations = db::list_annotations_scoped(pool, scoped_book_ids.as_deref()).await?;
+    }
+
+    let mut book_ids: HashSet<String> = HashSet::new();
+    for note in &notes {
+        if let Some(id) = &note.book_id {
+            book_ids.insert(id.clone());
+        }
+    }
+    for annotation in &annotations {
+        book_ids.insert(annotation.book_id.clone());
+    }
+
+    let mut books = HashMap::new();
+    let mut chapters_by_book = HashMap::new();
+    for book_id in book_ids {
+        if let Ok(book) = db::get_book(pool, &book_id).await {
+            books.insert(book_id.clone(), book);
+        }
+        if let Ok(chapters) = db::list_chapters(pool, &book_id).await {
+            chapters_by_book.insert(book_id, chapters);
+        }
+    }
+
+    Ok(KnowledgeExportData {
+        notes,
+        annotations,
+        books,
+        chapters_by_book,
+    })
+}
+
 fn truncate_preview(text: &str) -> String {
     let compact: String = text.split_whitespace().collect::<Vec<_>>().join(" ");
     if compact.chars().count() <= 160 {
@@ -176,6 +257,7 @@ mod tests {
             language: None,
             format: "epub".into(),
             file_path: format!("/tmp/{id}.epub"),
+            source_import_path: None,
             cover_path: None,
             page_count: None,
             progress: 0.0,

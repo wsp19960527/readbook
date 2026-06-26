@@ -173,7 +173,7 @@ pub async fn export_annotations_markdown(
 
     let default_name = format!(
         "{}-annotations.md",
-        sanitize_filename(&book.title)
+        export_service::sanitize_filename(&book.title)
     );
     let save_path = app
         .dialog()
@@ -195,10 +195,4 @@ pub async fn export_annotations_markdown(
         message: e.to_string(),
     })?;
     Ok(Some(path.to_string_lossy().to_string()))
-}
-
-fn sanitize_filename(name: &str) -> String {
-    name.chars()
-        .map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' })
-        .collect()
 }

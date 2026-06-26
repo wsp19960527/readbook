@@ -1,11 +1,14 @@
 use crate::error::CommandError;
 use crate::models::{
-    AiMessage, AskQuestionInput, GenerateMindmapInput, GenerateSummaryInput, IndexProgress,
-    Mindmap, RAGResponse, Summary,
+    AiMessage, AskLibraryQuestionInput, AskQuestionInput, GenerateMindmapInput,
+    GenerateSummaryInput, IndexProgress, LibraryAiMessage, Mindmap, RAGResponse, Summary,
 };
 use crate::services::index_pipeline::{get_index_progress, index_book_vectors};
 use crate::services::mindmap_service::{generate_mindmap, get_book_mindmap as fetch_book_mindmap};
-use crate::services::rag_service::{ask_question, list_chat_history};
+use crate::services::rag_service::{
+    ask_library_question as run_library_question, ask_question, count_searchable_books,
+    list_chat_history, list_library_chat_history,
+};
 use crate::services::summary_service::{generate_summary, list_summaries};
 use crate::commands::AppState;
 use tauri::State;
@@ -59,6 +62,32 @@ pub async fn get_ai_messages(
     book_id: String,
 ) -> Result<Vec<AiMessage>, CommandError> {
     list_chat_history(&state.pool, &book_id)
+        .await
+        .map_err(CommandError::from)
+}
+
+#[tauri::command]
+pub async fn ask_library_question(
+    state: State<'_, AppState>,
+    input: AskLibraryQuestionInput,
+) -> Result<RAGResponse, CommandError> {
+    run_library_question(&state.pool, &state.paths, input)
+        .await
+        .map_err(CommandError::from)
+}
+
+#[tauri::command]
+pub async fn get_library_ai_messages(
+    state: State<'_, AppState>,
+) -> Result<Vec<LibraryAiMessage>, CommandError> {
+    list_library_chat_history(&state.pool)
+        .await
+        .map_err(CommandError::from)
+}
+
+#[tauri::command]
+pub async fn get_searchable_book_count(state: State<'_, AppState>) -> Result<i64, CommandError> {
+    count_searchable_books(&state.pool)
         .await
         .map_err(CommandError::from)
 }

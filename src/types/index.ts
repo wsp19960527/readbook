@@ -7,6 +7,7 @@ export interface Book {
   language?: string | null;
   format: string;
   file_path: string;
+  source_import_path?: string | null;
   cover_path?: string | null;
   page_count?: number | null;
   progress: number;
@@ -156,7 +157,20 @@ export interface GetKnowledgeFilter {
   kind?: KnowledgeKind | null;
 }
 
-export type KnowledgeViewMode = "timeline" | "by-book";
+export type KnowledgeExportFormat = "markdown" | "obsidian" | "csv";
+
+export interface ExportKnowledgeInput {
+  filter?: GetKnowledgeFilter;
+  format: KnowledgeExportFormat;
+}
+
+export interface ExportKnowledgeResult {
+  path: string;
+  file_count: number;
+  item_count: number;
+}
+
+export type KnowledgeViewMode = "timeline" | "by-book" | "graph";
 
 export interface ReaderState {
   book: Book;
@@ -188,7 +202,10 @@ export interface AppSettings {
 export type Page =
   | { name: "bookshelf" }
   | { name: "knowledge" }
+  | { name: "library-chat" }
   | { name: "stats" }
+  | { name: "review" }
+  | { name: "learning" }
   | { name: "settings" }
   | { name: "reader"; bookId: string };
 
@@ -217,6 +234,7 @@ export interface AiMessage {
 export interface Citation {
   index: number;
   book_id: string;
+  book_title?: string | null;
   chapter_id: string;
   chapter_title: string;
   text_preview: string;
@@ -232,6 +250,19 @@ export interface RAGResponse {
 export interface AskQuestionInput {
   book_id: string;
   query: string;
+}
+
+export interface AskLibraryQuestionInput {
+  query: string;
+  book_ids?: string[] | null;
+}
+
+export interface LibraryAiMessage {
+  id: string;
+  role: string;
+  content: string;
+  citations_json?: string | null;
+  created_at: string;
 }
 
 export interface GenerateSummaryInput {
@@ -286,6 +317,202 @@ export interface ReadingStats {
   streak_days: number;
   daily: DailyReadingStat[];
   by_book: BookReadingStat[];
+}
+
+export interface ReviewCardWithBook {
+  id: string;
+  book_id: string;
+  source_type: string;
+  source_id?: string | null;
+  source_anchor?: string | null;
+  front: string;
+  back: string;
+  ease_factor: number;
+  interval_days: number;
+  repetitions: number;
+  next_review: string;
+  created_at: string;
+  book_title: string;
+}
+
+export interface GenerateReviewCardsInput {
+  book_id?: string | null;
+}
+
+export interface GetReviewCardsFilter {
+  due_only?: boolean | null;
+  limit?: number | null;
+}
+
+export interface SubmitReviewInput {
+  card_id: string;
+  quality: number;
+}
+
+export interface ReviewQueueSummary {
+  due_count: number;
+  total_count: number;
+}
+
+export type PlanCadence = "daily" | "weekly" | "monthly" | "yearly";
+
+export interface LearningGoal {
+  id: string;
+  title: string;
+  description?: string | null;
+  target_date?: string | null;
+  cadence: PlanCadence;
+  daily_minutes: number;
+  status: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface LearningGoalWithProgress {
+  id: string;
+  title: string;
+  description?: string | null;
+  target_date?: string | null;
+  cadence: PlanCadence;
+  daily_minutes: number;
+  status: string;
+  created_at: string;
+  updated_at: string;
+  item_count: number;
+  done_count: number;
+  period_target_seconds: number;
+  period_actual_seconds: number;
+}
+
+export interface PlanItem {
+  id: string;
+  goal_id: string;
+  book_id?: string | null;
+  external_book_title?: string | null;
+  title: string;
+  description?: string | null;
+  target_minutes: number;
+  due_date?: string | null;
+  sort_order: number;
+  status: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PlanItemWithBook {
+  id: string;
+  goal_id: string;
+  book_id?: string | null;
+  external_book_title?: string | null;
+  title: string;
+  description?: string | null;
+  target_minutes: number;
+  due_date?: string | null;
+  sort_order: number;
+  status: string;
+  created_at: string;
+  updated_at: string;
+  book_title?: string | null;
+  book_progress?: number | null;
+}
+
+export interface CreateLearningGoalInput {
+  title: string;
+  description?: string | null;
+  target_date?: string | null;
+  cadence?: PlanCadence | null;
+  daily_minutes?: number | null;
+  generate_plan?: boolean | null;
+}
+
+export interface UpdatePlanItemInput {
+  item_id: string;
+  status?: string | null;
+}
+
+export interface UserReadingProfile {
+  recent_books: string[];
+  completed_books: string[];
+  active_goals: string[];
+  memory_snippets: string[];
+  total_reading_hours: number;
+  prompt_context: string;
+}
+
+export interface ReminderSettings {
+  enabled: boolean;
+  time: string;
+  remind_reading: boolean;
+  remind_review: boolean;
+  remind_plan: boolean;
+}
+
+export interface ReminderCheckResult {
+  should_notify: boolean;
+  title: string;
+  body: string;
+  route: string;
+}
+
+export interface NoteLink {
+  id: string;
+  source_id: string;
+  target_id: string;
+  link_type: string;
+  created_at: string;
+}
+
+export interface LinkNotesInput {
+  source_id: string;
+  target_id: string;
+  link_type?: string | null;
+}
+
+export interface GetNoteGraphFilter {
+  book_id?: string | null;
+  center_id?: string | null;
+  depth?: number | null;
+  include_annotations?: boolean | null;
+}
+
+export interface GraphNode {
+  id: string;
+  label: string;
+  node_type: string;
+  book_id?: string | null;
+  book_title?: string | null;
+  preview?: string | null;
+}
+
+export interface GraphEdge {
+  id: string;
+  source: string;
+  target: string;
+  edge_type: string;
+  label?: string | null;
+}
+
+export interface GraphData {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+}
+
+export interface FolderWatchSettings {
+  enabled: boolean;
+  path?: string | null;
+  recursive: boolean;
+}
+
+export interface ImportFolderInput {
+  path: string;
+  recursive?: boolean | null;
+}
+
+export interface ImportFolderResult {
+  scanned: number;
+  imported: number;
+  skipped: number;
+  results: BookImportResult[];
 }
 
 export interface IndexProgress {

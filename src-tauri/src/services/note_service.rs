@@ -69,7 +69,9 @@ pub async fn create_note(pool: &SqlitePool, input: CreateNoteInput) -> AppResult
         updated_at: now,
     };
     db::insert_note(pool, &note).await?;
-    Ok(note)
+    let synced = db::get_note(pool, &note.id).await?;
+    crate::services::note_graph_service::sync_note_links_from_content(pool, &synced).await?;
+    Ok(synced)
 }
 
 pub async fn update_note(pool: &SqlitePool, input: UpdateNoteInput) -> AppResult<Note> {
@@ -87,7 +89,9 @@ pub async fn update_note(pool: &SqlitePool, input: UpdateNoteInput) -> AppResult
         &content_md,
     )
     .await?;
-    db::get_note(pool, &input.id).await
+    let updated = db::get_note(pool, &input.id).await?;
+    crate::services::note_graph_service::sync_note_links_from_content(pool, &updated).await?;
+    Ok(updated)
 }
 
 pub async fn delete_note(pool: &SqlitePool, note_id: &str) -> AppResult<()> {

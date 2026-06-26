@@ -214,7 +214,16 @@ pub async fn search_vectors(
     book_id: &str,
     query: &[f32],
     limit: usize,
-) -> AppResult<Vec<(String, String, String, String, Option<String>)>> {
+) -> AppResult<Vec<(String, String, String, String, String, Option<String>)>> {
+    search_vectors_scoped(path, Some(&[book_id.to_string()]), query, limit).await
+}
+
+pub async fn search_vectors_scoped(
+    path: &Path,
+    book_ids: Option<&[String]>,
+    query: &[f32],
+    limit: usize,
+) -> AppResult<Vec<(String, String, String, String, String, Option<String>)>> {
     if query.is_empty() {
         return Ok(vec![]);
     }
@@ -224,15 +233,33 @@ pub async fn search_vectors(
         return Ok(vec![]);
     };
 
-    let escaped = book_id.replace('\'', "''");
-    let mut stream = table
+    let mut query_builder = table
         .query()
         .nearest_to(query)
         .map_err(|e| AppError::Other(e.to_string()))?
-        .limit(limit)
-        .only_if(format!("book_id = '{escaped}'"))
+        .limit(limit);
+
+    if let Some(ids) = book_ids {
+        if ids.is_empty() {
+            return Ok(vec![]);
+        }
+        if ids.len() == 1 {
+            let escaped = ids[0].replace('\'', "''");
+            query_builder = query_builder.only_if(format!("book_id = '{escaped}'"));
+        } else {
+            let list = ids
+                .iter()
+                .map(|id| format!("'{}'", id.replace('\'', "''")))
+                .collect::<Vec<_>>()
+                .join(", ");
+            query_builder = query_builder.only_if(format!("book_id IN ({list})"));
+        }
+    }
+
+    let mut stream = query_builder
         .select(Select::Columns(vec![
             "chunk_id".into(),
+            "book_id".into(),
             "chapter_id".into(),
             "chapter_title".into(),
             "text".into(),
@@ -247,6 +274,9 @@ pub async fn search_vectors(
         let chunk_ids = batch
             .column_by_name("chunk_id")
             .and_then(|c| c.as_any().downcast_ref::<StringArray>());
+        let book_ids_col = batch
+            .column_by_name("book_id")
+            .and_then(|c| c.as_any().downcast_ref::<StringArray>());
         let chapter_ids = batch
             .column_by_name("chapter_id")
             .and_then(|c| c.as_any().downcast_ref::<StringArray>());
@@ -257,13 +287,19 @@ pub async fn search_vectors(
             .column_by_name("text")
             .and_then(|c| c.as_any().downcast_ref::<StringArray>());
 
-        if let (Some(chunk_ids), Some(chapter_ids), Some(chapter_titles), Some(texts)) =
-            (chunk_ids, chapter_ids, chapter_titles, texts)
+        if let (
+            Some(chunk_ids),
+            Some(book_ids_col),
+            Some(chapter_ids),
+            Some(chapter_titles),
+            Some(texts),
+        ) = (chunk_ids, book_ids_col, chapter_ids, chapter_titles, texts)
         {
             for i in 0..batch.num_rows() {
                 let preview: String = texts.value(i).chars().take(200).collect();
                 results.push((
                     chunk_ids.value(i).to_string(),
+                    book_ids_col.value(i).to_string(),
                     chapter_ids.value(i).to_string(),
                     chapter_titles.value(i).to_string(),
                     preview,

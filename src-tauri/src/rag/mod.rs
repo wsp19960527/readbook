@@ -7,5 +7,6 @@ pub use chunker::{chunk_text, TextChunk};
 pub use embed::{default_dim_for_model, embed_config, embed_texts, EmbedConfig};
 pub use hybrid::{merge_hybrid_results, HybridHit};
 pub use vector_store::{
-    delete_book_vectors, search_vectors, upsert_vectors, VectorRecord, VectorStoreMeta,
+    delete_book_vectors, search_vectors, search_vectors_scoped, upsert_vectors, VectorRecord,
+    VectorStoreMeta,
 };

@@ -1408,7 +1408,7 @@ gantt
 | 云端同步 | 阅读进度、笔记多设备同步 |
 | MOBI/DOCX/HTML | 补充格式支持 |
 | OCR | PDF 扫描版文字识别 |
-| 批量导入 + 文件夹监控 | 自动导入 |
+| 批量导入 + 文件夹监控 | ✅ 已实现：`pick_and_import_folder`、`watch_folder`、路径去重 |
 | 写作助手 | 基于知识库的文章辅助 |
 | 记忆宫殿 | 3D 空间化记忆（远期） |
 | 导出到 Obsidian/Notion | 第三方集成 |
@@ -1759,7 +1759,7 @@ flowchart LR
 | AI 问答 RAG | P0 | 2 | RAGEngine | `ask_question` |
 | 语义检索 | P0 | 2 | RAGEngine | `ask_question` |
 | 知识库视图 | P0 | 3 | NotesUI | `get_notes` |
-| 人物关系图 | P1 | 3 | AIService | `generate_graph` |
+| 笔记图谱 | ✅ note_links + Cytoscape 图谱视图 |
 | 卡片笔记 | P1 | 4 | NoteService | `link_notes` |
 | 复习计划 | P1 | 4 | ReviewService | `get_review_cards` |
 | 云端同步 | P1 | 4 | SyncService | — |
@@ -1769,6 +1769,25 @@ flowchart LR
 
 ---
 
+## 拓展功能
+
+### 学习规划（已实现）
+
+- 顶栏 **学习** 页：输入目标 → LLM 拆解计划（无 Key 时降级为默认任务）
+- 节奏：每日 / 每周 / 每月 / 每年，与阅读统计对账
+- 合法书源指引 + 本地导入（不提供版权书下载）
+- Commands：`create_learning_goal`、`get_learning_goals`、`get_plan_items`、`regenerate_learning_plan` 等
+
+### 学习计划提醒（已实现）
+
+- **设置 → 学习提醒**：启用、时间、阅读/复习/计划三类提醒
+- 应用打开时轮询 `check_due_reminders`，系统通知（Web Notification）
+
+### AI 跟随阅读成长（已实现，非训练）
+
+- `user_memories` 表 + `get_user_reading_profile`
+- RAG 问答自动注入读者画像（书架、目标、记忆片段）
+- 本地 Embedding + 可选 Ollama LLM；**不做**模型 Fine-tune
 ## 附录 B：术语表
 
 | 术语 | 说明 |

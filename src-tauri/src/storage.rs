@@ -2,6 +2,7 @@ use crate::error::{AppError, AppResult};
 use std::fs;
 use std::path::{Path, PathBuf};
 
+#[derive(Clone)]
 pub struct DataPaths {
     pub root: PathBuf,
     pub library: PathBuf,

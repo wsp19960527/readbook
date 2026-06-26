@@ -9,6 +9,7 @@ mod services;
 mod storage;
 use commands::AppState;
 use db::init_pool;
+use services::folder_watch_service::{self, FolderWatchHandle};
 use storage::DataPaths;
 use tauri::Manager;
 
@@ -26,12 +27,33 @@ pub fn run() {
                 .to_string();
             let pool = tauri::async_runtime::block_on(init_pool(&db_path))
                 .map_err(|e| e.to_string())?;
-            app.manage(AppState { pool, paths });
+            let watch_settings = tauri::async_runtime::block_on(db::load_folder_watch_settings(&pool))
+                .unwrap_or_default();
+            let folder_watch = FolderWatchHandle::new(watch_settings);
+            let app_handle = app.handle().clone();
+            tauri::async_runtime::block_on(folder_watch_service::bootstrap_folder_watch(
+                app_handle,
+                &folder_watch,
+                &pool,
+                &paths,
+            ))
+            .map_err(|e| e.to_string())?;
+            app.manage(AppState {
+                pool,
+                paths,
+                folder_watch,
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             commands::pick_and_import_books,
             commands::import_books,
+            commands::pick_and_import_folder,
+            commands::import_folder,
+            commands::get_folder_watch_settings,
+            commands::set_folder_watch_settings,
+            commands::pick_watch_folder,
+            commands::scan_watched_folder_now,
             commands::get_books,
             commands::get_tags,
             commands::add_tag,
@@ -52,6 +74,9 @@ pub fn run() {
             commands::update_note,
             commands::delete_note,
             commands::get_notes,
+            commands::link_notes,
+            commands::unlink_notes,
+            commands::get_note_graph,
             commands::export_notes_markdown,
             commands::rebuild_book_content,
             commands::export_annotations_markdown,
@@ -66,10 +91,28 @@ pub fn run() {
             commands::generate_book_summary,
             commands::get_book_summaries,
             commands::get_knowledge_items,
+            commands::export_knowledge,
+            commands::create_learning_goal,
+            commands::regenerate_learning_plan,
+            commands::get_learning_goals,
+            commands::get_plan_items,
+            commands::update_plan_item,
+            commands::delete_learning_goal,
+            commands::get_user_reading_profile,
+            commands::get_reminder_settings,
+            commands::update_reminder_settings,
+            commands::check_due_reminders,
             commands::generate_book_mindmap,
             commands::get_book_mindmap,
             commands::record_reading_time,
             commands::get_reading_stats,
+            commands::generate_review_cards,
+            commands::get_review_cards,
+            commands::get_review_queue_summary,
+            commands::submit_review,
+            commands::ask_library_question,
+            commands::get_library_ai_messages,
+            commands::get_searchable_book_count,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

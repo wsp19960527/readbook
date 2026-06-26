@@ -4,6 +4,7 @@ import {
   groupKnowledgeByBook,
   buildKnowledgeFilterInput,
   countByKind,
+  viewModeLabel,
 } from "./knowledge";
 import type { KnowledgeItem } from "../types";
 
@@ -75,5 +76,11 @@ describe("buildKnowledgeFilterInput", () => {
 describe("countByKind", () => {
   it("counts notes and annotations", () => {
     expect(countByKind(sampleItems)).toEqual({ notes: 2, annotations: 1 });
+  });
+});
+
+describe("viewModeLabel", () => {
+  it("labels graph mode", () => {
+    expect(viewModeLabel("graph")).toBe("图谱");
   });
 });

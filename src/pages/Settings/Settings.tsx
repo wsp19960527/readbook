@@ -1,7 +1,18 @@
 import { FormEvent, useEffect, useState } from "react";
-import type { AppSettings } from "../../types";
+import type { AppSettings, FolderWatchSettings, ReminderSettings } from "../../types";
 import { formatInvokeError } from "../../lib/invoke-error";
-import { getDataDir, getSettings, updateSettings } from "../../lib/tauri";
+import { formatImportFolderSummary } from "../../lib/folder-import";
+import {
+  getDataDir,
+  getFolderWatchSettings,
+  getReminderSettings,
+  getSettings,
+  pickWatchFolder,
+  scanWatchedFolderNow,
+  setFolderWatchSettings,
+  updateReminderSettings,
+  updateSettings,
+} from "../../lib/tauri";
 
 const LLM_PRESETS: Record<
   string,
@@ -72,11 +83,23 @@ export function SettingsPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [reminders, setReminders] = useState<ReminderSettings | null>(null);
+  const [reminderSaving, setReminderSaving] = useState(false);
+  const [reminderMessage, setReminderMessage] = useState<string | null>(null);
+  const [folderWatch, setFolderWatch] = useState<FolderWatchSettings | null>(null);
+  const [watchSaving, setWatchSaving] = useState(false);
+  const [watchMessage, setWatchMessage] = useState<string | null>(null);
+  const [scanning, setScanning] = useState(false);
 
   useEffect(() => {
     void (async () => {
       try {
-        const [s, dir] = await Promise.all([getSettings(), getDataDir()]);
+        const [s, dir, reminderSettings, watchSettings] = await Promise.all([
+          getSettings(),
+          getDataDir(),
+          getReminderSettings(),
+          getFolderWatchSettings(),
+        ]);
         setSettings({
           ...s,
           embed_provider: s.embed_provider || "ollama",
@@ -85,6 +108,8 @@ export function SettingsPage() {
           embed_dim: s.embed_dim || 768,
         });
         setDataDir(dir);
+        setReminders(reminderSettings);
+        setFolderWatch(watchSettings);
       } catch (e) {
         setError(formatInvokeError(e));
       }
@@ -132,6 +157,74 @@ export function SettingsPage() {
       setError(formatInvokeError(e));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleReminderSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!reminders) return;
+    setReminderSaving(true);
+    setReminderMessage(null);
+    setError(null);
+    try {
+      const saved = await updateReminderSettings(reminders);
+      setReminders(saved);
+      setReminderMessage("提醒设置已保存。应用打开时按设定时间检查并推送通知。");
+    } catch (e) {
+      setError(formatInvokeError(e));
+    } finally {
+      setReminderSaving(false);
+    }
+  };
+
+  const handleWatchSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!folderWatch) return;
+    setWatchSaving(true);
+    setWatchMessage(null);
+    setError(null);
+    try {
+      const saved = await setFolderWatchSettings(folderWatch);
+      setFolderWatch(saved);
+      setWatchMessage(
+        saved.enabled
+          ? `已开启监控：${saved.path ?? "未选择目录"}`
+          : "文件夹监控已关闭",
+      );
+    } catch (e) {
+      setError(formatInvokeError(e));
+    } finally {
+      setWatchSaving(false);
+    }
+  };
+
+  const handlePickWatchFolder = async () => {
+    if (!folderWatch) return;
+    try {
+      const path = await pickWatchFolder();
+      if (path) {
+        setFolderWatch({ ...folderWatch, path, enabled: true });
+      }
+    } catch (e) {
+      setError(formatInvokeError(e));
+    }
+  };
+
+  const handleScanNow = async () => {
+    setScanning(true);
+    setWatchMessage(null);
+    setError(null);
+    try {
+      const result = await scanWatchedFolderNow();
+      if (!result) {
+        setWatchMessage("请先在下方选择并保存监控目录");
+        return;
+      }
+      setWatchMessage(formatImportFolderSummary(result));
+    } catch (e) {
+      setError(formatInvokeError(e));
+    } finally {
+      setScanning(false);
     }
   };
 
@@ -288,6 +381,188 @@ export function SettingsPage() {
           {saving ? "保存中…" : "保存设置"}
         </button>
       </form>
+
+      <section className="settings-automation">
+        <header className="settings-automation-header">
+          <h2 className="settings-automation-title">自动化</h2>
+          <p className="muted settings-automation-subtitle">学习提醒与文件夹导入，减少手动操作</p>
+        </header>
+
+        <div className="settings-automation-grid">
+          {reminders && (
+            <form
+              className="settings-form settings-feature-card"
+              onSubmit={(e) => void handleReminderSubmit(e)}
+            >
+              <div className="settings-feature-head">
+                <div>
+                  <h3 className="settings-feature-title">学习提醒</h3>
+                  <p className="muted small settings-help">
+                    在设定时间检查阅读、复习与计划进度，并通过系统通知提醒。
+                  </p>
+                </div>
+                <label className="settings-toggle" title="启用定时提醒">
+                  <input
+                    type="checkbox"
+                    checked={reminders.enabled}
+                    onChange={(e) => setReminders({ ...reminders, enabled: e.target.checked })}
+                  />
+                  <span className="settings-toggle-track" aria-hidden="true" />
+                  <span className="visually-hidden">启用定时提醒</span>
+                </label>
+              </div>
+
+              {reminderMessage && <div className="banner success">{reminderMessage}</div>}
+
+              <div className={`settings-feature-body${reminders.enabled ? "" : " is-disabled"}`}>
+                <label className="settings-time-field">
+                  <span>提醒时间</span>
+                  <input
+                    type="time"
+                    value={reminders.time}
+                    disabled={!reminders.enabled}
+                    onChange={(e) => setReminders({ ...reminders, time: e.target.value })}
+                  />
+                </label>
+
+                <fieldset className="settings-option-group">
+                  <legend>提醒内容</legend>
+                  <div className="settings-option-grid">
+                    <label className="settings-option-card">
+                      <input
+                        type="checkbox"
+                        checked={reminders.remind_reading}
+                        disabled={!reminders.enabled}
+                        onChange={(e) =>
+                          setReminders({ ...reminders, remind_reading: e.target.checked })
+                        }
+                      />
+                      <span className="settings-option-title">今日未阅读</span>
+                      <span className="settings-option-desc muted">当天没有打开阅读器时提醒</span>
+                    </label>
+                    <label className="settings-option-card">
+                      <input
+                        type="checkbox"
+                        checked={reminders.remind_review}
+                        disabled={!reminders.enabled}
+                        onChange={(e) =>
+                          setReminders({ ...reminders, remind_review: e.target.checked })
+                        }
+                      />
+                      <span className="settings-option-title">复习到期</span>
+                      <span className="settings-option-desc muted">SM-2 卡片待复习时提醒</span>
+                    </label>
+                    <label className="settings-option-card">
+                      <input
+                        type="checkbox"
+                        checked={reminders.remind_plan}
+                        disabled={!reminders.enabled}
+                        onChange={(e) =>
+                          setReminders({ ...reminders, remind_plan: e.target.checked })
+                        }
+                      />
+                      <span className="settings-option-title">计划落后</span>
+                      <span className="settings-option-desc muted">学习规划进度未达标时提醒</span>
+                    </label>
+                  </div>
+                </fieldset>
+              </div>
+
+              <button type="submit" className="btn secondary" disabled={reminderSaving}>
+                {reminderSaving ? "保存中…" : "保存提醒设置"}
+              </button>
+            </form>
+          )}
+
+          {folderWatch && (
+            <form
+              className="settings-form settings-feature-card"
+              onSubmit={(e) => void handleWatchSubmit(e)}
+            >
+              <div className="settings-feature-head">
+                <div>
+                  <h3 className="settings-feature-title">文件夹监控</h3>
+                  <p className="muted small settings-help">
+                    监控本地目录，新增 EPUB/PDF/TXT 等文件时自动导入（应用运行期间生效）。
+                  </p>
+                </div>
+                <label className="settings-toggle" title="启用文件夹监控">
+                  <input
+                    type="checkbox"
+                    checked={folderWatch.enabled}
+                    onChange={(e) => setFolderWatch({ ...folderWatch, enabled: e.target.checked })}
+                  />
+                  <span className="settings-toggle-track" aria-hidden="true" />
+                  <span className="visually-hidden">启用文件夹监控</span>
+                </label>
+              </div>
+
+              {watchMessage && <div className="banner success">{watchMessage}</div>}
+
+              <div className={`settings-feature-body${folderWatch.enabled ? "" : " is-disabled"}`}>
+                <div className="settings-watch-status">
+                  <span
+                    className={`settings-status-dot${folderWatch.enabled && folderWatch.path ? " on" : ""}`}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {folderWatch.enabled && folderWatch.path
+                      ? "监控已配置"
+                      : folderWatch.enabled
+                        ? "请选择监控目录"
+                        : "监控未启用"}
+                  </span>
+                </div>
+
+                <label className="settings-path-field">
+                  <span>监控目录</span>
+                  <div className="settings-watch-path-row">
+                    <input
+                      type="text"
+                      readOnly
+                      value={folderWatch.path ?? ""}
+                      placeholder="尚未选择目录"
+                      className="settings-path-input"
+                    />
+                    <button
+                      type="button"
+                      className="btn secondary"
+                      disabled={!folderWatch.enabled}
+                      onClick={() => void handlePickWatchFolder()}
+                    >
+                      选择文件夹
+                    </button>
+                  </div>
+                </label>
+
+                <label className="settings-inline-check">
+                  <input
+                    type="checkbox"
+                    checked={folderWatch.recursive}
+                    disabled={!folderWatch.enabled}
+                    onChange={(e) => setFolderWatch({ ...folderWatch, recursive: e.target.checked })}
+                  />
+                  包含子文件夹（递归扫描）
+                </label>
+              </div>
+
+              <div className="settings-watch-actions">
+                <button type="submit" className="btn secondary" disabled={watchSaving}>
+                  {watchSaving ? "保存中…" : "保存监控设置"}
+                </button>
+                <button
+                  type="button"
+                  className="btn ghost"
+                  disabled={scanning || !folderWatch.enabled}
+                  onClick={() => void handleScanNow()}
+                >
+                  {scanning ? "扫描中…" : "立即扫描一次"}
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      </section>
     </div>
   );
 }

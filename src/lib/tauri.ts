@@ -52,10 +52,6 @@ import type {
   UserReadingProfile,
   ReminderSettings,
   ReminderCheckResult,
-  NoteLink,
-  LinkNotesInput,
-  GetNoteGraphFilter,
-  GraphData,
   FolderWatchSettings,
   ImportFolderInput,
   ImportFolderResult,
@@ -379,4 +375,27 @@ export async function updateReminderSettings(
 
 export async function checkDueReminders(): Promise<ReminderCheckResult> {
   return invoke("check_due_reminders");
+}
+
+export interface RecordReadingPassageInput {
+  book_id: string;
+  section: string;
+  anchor: string;
+  start_offset: number;
+  text: string;
+}
+
+export interface ReadingPassage extends RecordReadingPassageInput {
+  id: string;
+  end_offset: number;
+  summary_id: string | null;
+  created_at: string;
+}
+
+export async function recordReadingPassage(input: RecordReadingPassageInput): Promise<void> {
+  await invoke("record_reading_passage", { input });
+}
+
+export async function getReadingPassages(bookId: string): Promise<ReadingPassage[]> {
+  return invoke("get_reading_passages", { bookId });
 }

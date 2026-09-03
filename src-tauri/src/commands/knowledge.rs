@@ -1,3 +1,5 @@
+//! 知识库聚合视图与多格式导出。
+
 use crate::error::CommandError;
 use crate::models::{ExportKnowledgeInput, ExportKnowledgeResult, GetKnowledgeFilter, KnowledgeItem};
 use crate::services::export_service::{self, ExportBundle};
@@ -8,6 +10,7 @@ use tauri_plugin_dialog::DialogExt;
 
 use super::AppState;
 
+/// 合并笔记与标注为统一列表（支持按书/标签/类型筛选）。
 #[tauri::command]
 pub async fn get_knowledge_items(
     state: State<'_, AppState>,
@@ -18,6 +21,7 @@ pub async fn get_knowledge_items(
         .map_err(Into::into)
 }
 
+/// 导出知识库：Markdown/CSV 单文件，或 Obsidian  vault 目录结构。
 #[tauri::command]
 pub async fn export_knowledge(
     app: tauri::AppHandle,

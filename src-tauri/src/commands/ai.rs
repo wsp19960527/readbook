@@ -1,3 +1,5 @@
+//! AI 能力命令：RAG 索引、单书/全书问答、摘要、思维导图。
+
 use crate::error::CommandError;
 use crate::models::{
     AiMessage, AskLibraryQuestionInput, AskQuestionInput, GenerateMindmapInput,
@@ -13,6 +15,7 @@ use crate::services::summary_service::{generate_summary, list_summaries};
 use crate::commands::AppState;
 use tauri::State;
 
+/// 对单本书分块、向量化并写入 LanceDB（RAG 前置步骤）。
 #[tauri::command]
 pub async fn index_book(
     state: State<'_, AppState>,
@@ -31,6 +34,7 @@ pub async fn index_book(
     })
 }
 
+/// 查询书籍索引状态与 chunk 数量。
 #[tauri::command]
 pub async fn get_index_status(
     state: State<'_, AppState>,
@@ -46,6 +50,7 @@ pub async fn get_index_status(
     })
 }
 
+/// 单书 RAG 问答（检索 + LLM 生成，带引用）。
 #[tauri::command]
 pub async fn ask_book_question(
     state: State<'_, AppState>,
@@ -56,6 +61,7 @@ pub async fn ask_book_question(
         .map_err(CommandError::from)
 }
 
+/// 单书 AI 对话历史。
 #[tauri::command]
 pub async fn get_ai_messages(
     state: State<'_, AppState>,
@@ -66,6 +72,7 @@ pub async fn get_ai_messages(
         .map_err(CommandError::from)
 }
 
+/// 跨书 RAG 问答（全书问答页）。
 #[tauri::command]
 pub async fn ask_library_question(
     state: State<'_, AppState>,
@@ -76,6 +83,7 @@ pub async fn ask_library_question(
         .map_err(CommandError::from)
 }
 
+/// 全书问答对话历史。
 #[tauri::command]
 pub async fn get_library_ai_messages(
     state: State<'_, AppState>,
@@ -85,6 +93,7 @@ pub async fn get_library_ai_messages(
         .map_err(CommandError::from)
 }
 
+/// 已建立向量索引的书籍数量。
 #[tauri::command]
 pub async fn get_searchable_book_count(state: State<'_, AppState>) -> Result<i64, CommandError> {
     count_searchable_books(&state.pool)
@@ -92,6 +101,7 @@ pub async fn get_searchable_book_count(state: State<'_, AppState>) -> Result<i64
         .map_err(CommandError::from)
 }
 
+/// 调用 LLM 生成章节/全书摘要并入库。
 #[tauri::command]
 pub async fn generate_book_summary(
     state: State<'_, AppState>,
@@ -102,6 +112,7 @@ pub async fn generate_book_summary(
         .map_err(CommandError::from)
 }
 
+/// 列出某书已有摘要。
 #[tauri::command]
 pub async fn get_book_summaries(
     state: State<'_, AppState>,
@@ -112,6 +123,7 @@ pub async fn get_book_summaries(
         .map_err(CommandError::from)
 }
 
+/// 调用 LLM 生成思维导图 JSON 并入库。
 #[tauri::command]
 pub async fn generate_book_mindmap(
     state: State<'_, AppState>,
@@ -122,6 +134,7 @@ pub async fn generate_book_mindmap(
         .map_err(CommandError::from)
 }
 
+/// 读取已保存的思维导图。
 #[tauri::command]
 pub async fn get_book_mindmap(
     state: State<'_, AppState>,
@@ -130,4 +143,14 @@ pub async fn get_book_mindmap(
     fetch_book_mindmap(&state.pool, &book_id)
         .await
         .map_err(CommandError::from)
+}
+
+#[tauri::command]
+pub async fn record_reading_passage(state: State<'_, AppState>, input: crate::services::reading_summary_service::RecordPassageInput) -> Result<(), CommandError> {
+    crate::services::reading_summary_service::record_passage(&state.pool, input).await.map_err(Into::into)
+}
+
+#[tauri::command]
+pub async fn get_reading_passages(state: State<'_, AppState>, book_id: String) -> Result<Vec<crate::services::reading_summary_service::ReadingPassage>, CommandError> {
+    crate::services::reading_summary_service::list_passages(&state.pool, &book_id).await.map_err(Into::into)
 }

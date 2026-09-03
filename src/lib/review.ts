@@ -25,6 +25,7 @@ function localDateString(): string {
 
 export function sourceTypeLabel(sourceType: string): string {
   if (sourceType === "annotation") return "标注";
+  if (sourceType === "reading_summary") return "阅读总结";
   if (sourceType === "summary") return "摘要";
   return sourceType;
 }

@@ -1,3 +1,5 @@
+//! 向量嵌入：调用 embedding API，将文本块转为浮点向量。
+
 use crate::error::{AppError, AppResult};
 use crate::models::AppSettings;
 use crate::services::llm_api::resolve_openai_compatible_base_url;

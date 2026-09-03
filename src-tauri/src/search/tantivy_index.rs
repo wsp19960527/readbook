@@ -1,3 +1,5 @@
+//! Tantivy 索引实现：章节全文索引的构建与 TopDocs 搜索。
+
 use crate::error::{AppError, AppResult};
 use crate::models::{SearchHit, SearchOptions};
 use std::fs;

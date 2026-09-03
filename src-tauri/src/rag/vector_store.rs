@@ -1,3 +1,5 @@
+//! LanceDB 向量存储：写入/删除/相似度搜索，按书籍 scope 过滤。
+
 use crate::error::{AppError, AppResult};
 use arrow_array::types::Float32Type;
 use arrow_array::{

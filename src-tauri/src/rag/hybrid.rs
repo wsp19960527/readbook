@@ -1,3 +1,5 @@
+//! 混合检索：合并向量相似度与 Tantivy BM25 分数，去重排序。
+
 use std::collections::HashMap;
 
 #[derive(Debug, Clone)]

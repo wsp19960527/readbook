@@ -1,3 +1,5 @@
+//! LLM 对话封装：调用 OpenAI 兼容 API（百炼等），供 RAG、摘要、学习规划使用。
+
 use crate::error::{AppError, AppResult};
 use crate::models::AppSettings;
 use crate::services::llm_api::resolve_openai_compatible_base_url;

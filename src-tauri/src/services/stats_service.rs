@@ -1,3 +1,5 @@
+//! 阅读统计：会话记录、每日/每书阅读时长与日历热力图数据。
+
 use crate::db;
 use crate::error::{AppError, AppResult};
 use crate::models::{

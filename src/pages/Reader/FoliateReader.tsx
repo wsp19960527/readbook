@@ -1,3 +1,5 @@
+import { useReadingPassages } from "../../hooks/useReadingPassages";
+import { passageFromRange } from "../../lib/reader/reading-passages";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Annotation, Citation, Chapter, ReaderFlow, ReaderTheme } from "../../types";
 import type { FoliateTocItem, FoliateRelocateDetail, FoliateViewElement } from "../../lib/foliate/types";
@@ -102,6 +104,18 @@ function formatLabel(label: string | Record<string, string> | undefined): string
 }
 
 export function FoliateReader({ bookId, onBack }: Props) {
+  const { captureRef, flushPassages, recordingError } = useReadingPassages(bookId);
+  const readingLocationRef = useRef<FoliateRelocateDetail | null>(null);
+  captureRef.current = () => {
+    const detail = readingLocationRef.current;
+    const range = detail?.range;
+    const root = range?.startContainer.ownerDocument?.body;
+    if (!range || !root || !detail?.cfi || !root.contains(range.startContainer)) return [];
+    const passage = passageFromRange(root, range);
+    if (!passage.text.trim()) return [];
+    return [{ ...passage, section: detail.cfi.split("!")[0], anchor: detail.cfi }];
+  };
+
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<FoliateViewElement | null>(null);
   const [bookTitle, setBookTitle] = useState("");
@@ -330,6 +344,7 @@ export function FoliateReader({ bookId, onBack }: Props) {
           if (shouldSuppressProgress(view)) return;
 
           const detail = (event as CustomEvent<FoliateRelocateDetail>).detail;
+          readingLocationRef.current = detail;
           const fmt = bookFormatRef.current;
           const pageCount = view?.book?.sections?.length ?? 0;
           const progressValue =
@@ -413,6 +428,7 @@ export function FoliateReader({ bookId, onBack }: Props) {
 
     return () => {
       cancelled = true;
+      readingLocationRef.current = null;
       if (suppressProgressTimerRef.current != null) {
         window.clearTimeout(suppressProgressTimerRef.current);
       }
@@ -823,7 +839,8 @@ export function FoliateReader({ bookId, onBack }: Props) {
 
         {activeTool === "summary" && (
           <ReaderToolPanel active="summary" onClose={() => setActiveTool(null)}>
-            <SummaryPanel bookId={bookId} chapters={chapters} />
+            {recordingError && <p className="banner error">{recordingError}</p>}
+            <SummaryPanel bookId={bookId} chapters={chapters} onBeforeGenerate={flushPassages} onOpenSource={(anchor) => { void viewRef.current?.goTo(anchor); }} />
           </ReaderToolPanel>
         )}
 

@@ -9,8 +9,11 @@ import { formatInvokeError } from "../../lib/invoke-error";
 import {
   cadenceLabel,
   formatPlanDuration,
+  formatStudyEstimate,
+  groupPlanItemsByPhase,
   planItemStatusLabel,
   planProgressPercent,
+  roadmapProgressPercent,
   PLAN_CADENCE_OPTIONS,
   PUBLIC_BOOK_SOURCES,
 } from "../../lib/learning-plan";
@@ -103,7 +106,7 @@ export function LearningPlanPage({ onOpenBook, onImportBooks }: Props) {
       setDescription("");
       setTargetDate("");
       setSelectedGoalId(created.id);
-      setMessage(`已创建目标「${created.title}」并生成学习计划`);
+      setMessage(`已创建目标「${created.title}」并生成学习路线图`);
       await refresh();
     } catch (e) {
       setError(formatInvokeError(e));
@@ -158,7 +161,7 @@ export function LearningPlanPage({ onOpenBook, onImportBooks }: Props) {
         <div>
           <h1 className="learning-title">学习规划</h1>
           <p className="learning-subtitle">
-            {loading ? "加载中…" : "设定目标 · AI 拆解计划 · 阅读进度自动对账"}
+            {loading ? "加载中…" : "设定目标 · AI 拆解递进路线 · 按步骤推进学习"}
           </p>
         </div>
         <button type="button" className="btn ghost" disabled={loading} onClick={() => void refresh()}>
@@ -225,7 +228,7 @@ export function LearningPlanPage({ onOpenBook, onImportBooks }: Props) {
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="例如：3 个月入门西方哲学"
+                placeholder="例如：系统学习前端开发"
                 required
               />
             </label>
@@ -235,7 +238,7 @@ export function LearningPlanPage({ onOpenBook, onImportBooks }: Props) {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 rows={3}
-                placeholder="可选：已有基础、偏好书目类型等"
+                placeholder="可选：当前基础、想掌握的方向（如 HTML/CSS/JS → React）"
               />
             </label>
             <div className="learning-form-row">
@@ -250,7 +253,7 @@ export function LearningPlanPage({ onOpenBook, onImportBooks }: Props) {
                 </select>
               </label>
               <label className="learning-field">
-                <span>每日阅读（分钟）</span>
+                <span>每日阅读习惯（分钟）</span>
                 <input
                   type="number"
                   min={5}
@@ -265,7 +268,7 @@ export function LearningPlanPage({ onOpenBook, onImportBooks }: Props) {
               </label>
             </div>
             <button type="submit" className="btn primary learning-submit" disabled={busy}>
-              {busy ? "生成中…" : "创建并生成计划"}
+              {busy ? "生成路线图中…" : "创建并生成路线图"}
             </button>
           </form>
         </section>
@@ -303,14 +306,18 @@ export function LearningPlanPage({ onOpenBook, onImportBooks }: Props) {
         {goals.length === 0 && !loading && (
           <div className="learning-empty">
             <p className="learning-empty-title">还没有学习目标</p>
-            <p className="muted">在上方填写目标并生成计划，AI 会帮你拆解阅读任务。</p>
+            <p className="muted">在上方填写目标，AI 会拆解由浅入深的学习步骤（如 HTML → CSS → JS）。</p>
           </div>
         )}
         <div className="learning-goal-list">
           {goals.map((goal) => {
-            const percent = planProgressPercent(goal.period_actual_seconds, goal.period_target_seconds);
+            const roadmapPercent = roadmapProgressPercent(goal.done_count, goal.item_count);
+            const habitPercent = planProgressPercent(
+              goal.period_actual_seconds,
+              goal.period_target_seconds,
+            );
             const active = selectedGoalId === goal.id;
-            const onTrack = percent >= 100;
+            const phaseGroups = groupPlanItemsByPhase(items);
             return (
               <article
                 key={goal.id}
@@ -325,15 +332,18 @@ export function LearningPlanPage({ onOpenBook, onImportBooks }: Props) {
                   <div className="learning-goal-main">
                     <div className="learning-goal-title-row">
                       <h3>{goal.title}</h3>
-                      <span className={`learning-goal-badge${onTrack ? " done" : ""}`}>
+                      <span className={`learning-goal-badge${roadmapPercent >= 100 ? " done" : ""}`}>
                         {cadenceLabel(goal.cadence)}
                       </span>
                     </div>
                     <p className="muted learning-goal-meta">
-                      {goal.daily_minutes} 分钟/天 · {goal.done_count}/{goal.item_count} 项完成
+                      路线图 {goal.done_count}/{goal.item_count} 步
+                      {goal.item_count > 0 ? "" : " · 待生成"}
+                      {" · "}
+                      {goal.daily_minutes} 分钟/天习惯
                     </p>
                   </div>
-                  <div className="learning-goal-percent" aria-label={`进度 ${percent}%`}>
+                  <div className="learning-goal-percent" aria-label={`路线图进度 ${roadmapPercent}%`}>
                     <svg viewBox="0 0 36 36" className="learning-goal-ring" aria-hidden="true">
                       <circle className="learning-goal-ring-bg" cx="18" cy="18" r="15.5" />
                       <circle
@@ -341,18 +351,25 @@ export function LearningPlanPage({ onOpenBook, onImportBooks }: Props) {
                         cx="18"
                         cy="18"
                         r="15.5"
-                        style={{ strokeDashoffset: 97.4 * (1 - percent / 100) }}
+                        style={{ strokeDashoffset: 97.4 * (1 - roadmapPercent / 100) }}
                       />
                     </svg>
-                    <span>{percent}%</span>
+                    <span>{roadmapPercent}%</span>
                   </div>
                 </button>
                 <div className="learning-progress-bar" aria-hidden="true">
-                  <span style={{ width: `${percent}%` }} />
+                  <span style={{ width: `${roadmapPercent}%` }} />
                 </div>
                 <p className="learning-progress-meta muted">
-                  本周期 {formatPlanDuration(goal.period_actual_seconds)} / 目标{" "}
-                  {formatPlanDuration(goal.period_target_seconds)}
+                  学习路线 {goal.done_count}/{goal.item_count} 步
+                  {goal.period_target_seconds > 0 && (
+                    <>
+                      {" · 本周期阅读 "}
+                      {formatPlanDuration(goal.period_actual_seconds)} /{" "}
+                      {formatPlanDuration(goal.period_target_seconds)}
+                      {habitPercent >= 100 ? " ✓" : ""}
+                    </>
+                  )}
                 </p>
                 {active && (
                   <>
@@ -375,38 +392,51 @@ export function LearningPlanPage({ onOpenBook, onImportBooks }: Props) {
                       </button>
                     </div>
                     <ul className="learning-item-list">
-                      {items.map((item) => (
-                        <li key={item.id} className={`learning-item status-${item.status}`}>
-                          <label className="learning-item-check">
-                            <input
-                              type="checkbox"
-                              checked={item.status === "done"}
-                              onChange={() => void handleToggleItem(item)}
-                            />
-                            <span className="learning-item-body">
-                              <strong>{item.title}</strong>
-                              <span className="learning-item-meta muted">
-                                {planItemStatusLabel(item.status)}
-                                {item.book_title ? ` · ${item.book_title}` : ""}
-                                {item.external_book_title && !item.book_id
-                                  ? ` · 待导入：${item.external_book_title}`
-                                  : ""}
-                              </span>
-                            </span>
-                          </label>
-                          {item.book_id && (
-                            <button
-                              type="button"
-                              className="btn ghost learning-item-open"
-                              onClick={() => onOpenBook(item.book_id!)}
-                            >
-                              打开
-                            </button>
-                          )}
+                      {phaseGroups.map((group) => (
+                        <li key={group.phase} className="learning-phase-group">
+                          <h4 className="learning-phase-title">{group.phase}</h4>
+                          <ul className="learning-phase-items">
+                            {group.items.map((item) => (
+                              <li key={item.id} className={`learning-item status-${item.status}`}>
+                                <label className="learning-item-check">
+                                  <input
+                                    type="checkbox"
+                                    checked={item.status === "done"}
+                                    onChange={() => void handleToggleItem(item)}
+                                  />
+                                  <span className="learning-item-body">
+                                    <strong>{item.title}</strong>
+                                    {item.description && (
+                                      <span className="learning-item-desc muted">{item.description}</span>
+                                    )}
+                                    <span className="learning-item-meta muted">
+                                      {planItemStatusLabel(item.status)}
+                                      {formatStudyEstimate(item.target_minutes)}
+                                      {item.external_book_title
+                                        ? ` · 推荐：${item.external_book_title}`
+                                        : ""}
+                                      {item.book_title && item.book_id ? ` · ${item.book_title}` : ""}
+                                    </span>
+                                  </span>
+                                </label>
+                                {item.book_id && (
+                                  <button
+                                    type="button"
+                                    className="btn ghost learning-item-open"
+                                    onClick={() => onOpenBook(item.book_id!)}
+                                  >
+                                    打开
+                                  </button>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
                         </li>
                       ))}
                       {items.length === 0 && (
-                        <li className="learning-item-empty muted">暂无任务，可点击「重新生成」</li>
+                        <li className="learning-item-empty muted">
+                          暂无学习步骤，可点击「重新生成」获取递进路线图
+                        </li>
                       )}
                     </ul>
                   </>

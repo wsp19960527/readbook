@@ -1,3 +1,5 @@
+//! 笔记图谱：解析 `[[wikilink]]`、维护 note_links 表、构建 Cytoscape 图数据。
+
 use crate::db;
 use crate::error::{AppError, AppResult};
 use crate::models::{

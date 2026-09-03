@@ -1,3 +1,5 @@
+import { useReadingPassages } from "../../hooks/useReadingPassages";
+import { visiblePassages } from "../../lib/reader/reading-passages";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Annotation, Chapter, Citation, DictResult, ReaderTheme, SearchHit } from "../../types";
 import {
@@ -100,6 +102,13 @@ export function TxtReader({ bookId, onBack }: Props) {
   const [lookupError, setLookupError] = useState<string | null>(null);
 
   const currentChapter = chapters[chapterIndex];
+  const { captureRef, flushPassages, recordingError } = useReadingPassages(bookId);
+  captureRef.current = () => {
+    if (loading || !currentChapter || !contentRef.current) return [];
+    return visiblePassages(contentRef.current).map((passage) => ({
+      ...passage, section: currentChapter.id, anchor: currentChapter.id,
+    }));
+  };
 
   const setTheme = useCallback((nextTheme: ReaderTheme) => {
     setThemeState(nextTheme);
@@ -483,6 +492,7 @@ export function TxtReader({ bookId, onBack }: Props) {
         )}
 
         <section className="reader-main">
+          {recordingError && <p className="banner error">{recordingError}</p>}
           {selectionAnchor && (
             <SelectionToolbar
               anchor={selectionAnchor}
@@ -586,6 +596,17 @@ export function TxtReader({ bookId, onBack }: Props) {
         {activeTool === "summary" && (
           <ReaderToolPanel active="summary" onClose={() => setActiveTool(null)}>
             <SummaryPanel
+              onBeforeGenerate={flushPassages}
+              onOpenSource={(anchor, quote) => {
+                void (async () => {
+                  const index = chapters.findIndex((c) => c.id === anchor);
+                  if (index < 0) return;
+                  const content = await getChapterContent(anchor);
+                  const offset = findQuoteOffset(content.text, quote);
+                  setChapterIndex(index);
+                  await loadChapter(index, chapters, offset >= 0 ? { offset, length: quote.length } : undefined);
+                })().catch((error) => setError(String(error)));
+              }}
               bookId={bookId}
               chapters={chapters}
               currentChapterId={currentChapter?.id}

@@ -1,3 +1,5 @@
+//! EPUB 元数据解析（标题、作者、封面等）。
+
 use crate::error::{AppError, AppResult};
 use crate::parser::ParsedMetadata;
 use epub::doc::EpubDoc;

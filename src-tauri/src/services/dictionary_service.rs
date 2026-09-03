@@ -1,3 +1,5 @@
+//! 词典查询：本地 SQLite 词库 lookup，阅读器划词释义。
+
 use crate::error::{AppError, AppResult};
 use crate::models::DictResult;
 use sqlx::SqlitePool;

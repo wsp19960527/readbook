@@ -1,3 +1,5 @@
+//! 业务逻辑层：各 domain 的 service 实现，供 `commands/` 调用。
+
 pub mod llm_api;
 pub mod ai_service;
 pub mod book_service;
@@ -21,3 +23,5 @@ pub mod user_profile_service;
 pub mod reminder_service;
 pub mod stats_service;
 pub mod tag_service;
+
+pub mod reading_summary_service;

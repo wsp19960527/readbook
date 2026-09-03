@@ -1,3 +1,5 @@
+//! 思维导图：LLM 根据章节/笔记内容生成层级节点结构。
+
 use crate::db;
 use crate::error::{AppError, AppResult};
 use crate::models::{GenerateMindmapInput, Mindmap, MindmapNode, now_iso};

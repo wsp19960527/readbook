@@ -1,3 +1,5 @@
+//! 文本分块：按段落/长度切分章节正文，供向量嵌入使用。
+
 #[derive(Debug, Clone)]
 pub struct TextChunk {
     pub chunk_index: usize,

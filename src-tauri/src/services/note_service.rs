@@ -1,3 +1,5 @@
+//! 独立笔记：与书籍无关或跨书的 Markdown 笔记 CRUD。
+
 use crate::db;
 use crate::error::{AppError, AppResult};
 use crate::models::{CreateNoteInput, GetNotesFilter, Note, UpdateNoteInput};

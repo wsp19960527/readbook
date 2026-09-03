@@ -1,3 +1,7 @@
+//! SQLite 数据访问层：连接池、schema migration、各表 CRUD。
+//!
+//! 迁移脚本在 `migrations/` 目录，应用启动时由 `init_pool` 自动执行。
+
 use crate::error::AppResult;
 use crate::models::{
     AiMessage, Annotation, AppSettings, Book, Chapter, ChunkRecord, GetBooksFilter, LearningGoal,
@@ -21,7 +25,10 @@ const MIGRATION_011: &str = include_str!("migrations/011_library_ai_messages.sql
 const MIGRATION_012: &str = include_str!("migrations/012_learning_plans.sql");
 const MIGRATION_013: &str = include_str!("migrations/013_source_import_path.sql");
 const MIGRATION_014: &str = include_str!("migrations/014_note_links.sql");
+const MIGRATION_016: &str = include_str!("migrations/016_reading_passages.sql");
+const MIGRATION_015: &str = include_str!("migrations/015_plan_item_phase.sql");
 
+/// 打开 SQLite 连接池；文件不存在则创建，并跑完所有 pending migration。
 pub async fn init_pool(db_path: &str) -> AppResult<SqlitePool> {
     let options = SqliteConnectOptions::from_str(&format!("sqlite:{db_path}"))?
         .create_if_missing(true)
@@ -32,6 +39,7 @@ pub async fn init_pool(db_path: &str) -> AppResult<SqlitePool> {
     Ok(pool)
 }
 
+/// 按版本号递增执行 migration，已应用的版本记录在 `schema_migrations` 表。
 async fn run_migrations(pool: &SqlitePool) -> AppResult<()> {
     sqlx::query(
         "CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -157,6 +165,25 @@ async fn run_migrations(pool: &SqlitePool) -> AppResult<()> {
             sqlx::query(statement).execute(pool).await?;
         }
         mark_migration(pool, 14).await?;
+    }
+
+    if current < 15 {
+        for statement in MIGRATION_015.split(';').map(str::trim).filter(|s| !s.is_empty()) {
+            if let Err(err) = sqlx::query(statement).execute(pool).await {
+                let msg = err.to_string();
+                if !msg.contains("duplicate column") {
+                    return Err(err.into());
+                }
+            }
+        }
+        mark_migration(pool, 15).await?;
+    }
+
+    if current < 16 {
+        for statement in MIGRATION_016.split(';').map(str::trim).filter(|s| !s.is_empty()) {
+            sqlx::query(statement).execute(pool).await?;
+        }
+        mark_migration(pool, 16).await?;
     }
 
     Ok(())
@@ -455,7 +482,7 @@ pub async fn upsert_summary(pool: &SqlitePool, summary: &Summary) -> AppResult<(
 
 pub async fn list_summaries(pool: &SqlitePool, book_id: &str) -> AppResult<Vec<Summary>> {
     let rows = sqlx::query_as::<_, Summary>(
-        "SELECT * FROM summaries WHERE book_id = ? ORDER BY summary_type, chapter_id",
+        "SELECT * FROM summaries WHERE book_id = ? ORDER BY CASE WHEN summary_type = 'reading_cumulative' THEN 0 ELSE 1 END, created_at DESC, rowid DESC",
     )
     .bind(book_id)
     .fetch_all(pool)
@@ -1229,9 +1256,9 @@ pub async fn delete_learning_goal(pool: &SqlitePool, goal_id: &str) -> AppResult
 pub async fn insert_plan_item(pool: &SqlitePool, item: &PlanItem) -> AppResult<()> {
     sqlx::query(
         r#"INSERT INTO plan_items (
-            id, goal_id, book_id, external_book_title, title, description,
+            id, goal_id, book_id, external_book_title, title, description, phase,
             target_minutes, due_date, sort_order, status, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"#,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"#,
     )
     .bind(&item.id)
     .bind(&item.goal_id)
@@ -1239,6 +1266,7 @@ pub async fn insert_plan_item(pool: &SqlitePool, item: &PlanItem) -> AppResult<(
     .bind(&item.external_book_title)
     .bind(&item.title)
     .bind(&item.description)
+    .bind(&item.phase)
     .bind(item.target_minutes)
     .bind(&item.due_date)
     .bind(item.sort_order)

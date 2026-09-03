@@ -1,3 +1,5 @@
+//! 标签管理：书籍标签 CRUD、按标签筛选书架列表。
+
 use crate::db;
 use crate::error::{AppError, AppResult};
 use crate::models::{AddBookTagInput, BookWithTags, GetBooksFilter, RemoveBookTagInput, Tag};

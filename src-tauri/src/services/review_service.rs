@@ -1,3 +1,5 @@
+//! 复习卡片：SM-2 队列、从标注/笔记生成卡片、提交复习结果。
+
 use crate::db;
 use crate::error::{AppError, AppResult};
 use crate::models::{
@@ -57,6 +59,7 @@ pub async fn generate_review_cards(
 
         let summaries = db::list_summaries(pool, &book.id).await?;
         for summary in summaries {
+            if summary.summary_type.starts_with("reading") { continue; }
             if book_created >= MAX_GENERATE_PER_BOOK {
                 break;
             }

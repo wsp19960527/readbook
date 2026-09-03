@@ -1,3 +1,5 @@
+//! 跨书 RAG：向量检索 + 关键词混合排序，结合 LLM 生成带引用的回答。
+
 use crate::db;
 use crate::error::AppResult;
 use crate::models::{

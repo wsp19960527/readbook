@@ -1,6 +1,7 @@
 use serde::Serialize;
 use thiserror::Error;
 
+/// 应用内部错误类型，service 层统一返回 `AppResult<T>`。
 #[derive(Debug, Error)]
 #[allow(dead_code)]
 pub enum AppError {
@@ -28,6 +29,7 @@ impl From<sqlx::Error> for AppError {
     }
 }
 
+/// 返回给前端的 IPC 错误结构（Tauri command 的 Err 类型）。
 #[derive(Debug, Serialize)]
 pub struct CommandError {
     pub code: String,
@@ -50,4 +52,5 @@ impl From<AppError> for CommandError {
     }
 }
 
+/// Service 层统一返回类型别名。
 pub type AppResult<T> = Result<T, AppError>;

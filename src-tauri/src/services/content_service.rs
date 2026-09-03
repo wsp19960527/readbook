@@ -1,3 +1,5 @@
+//! 内容解析入库：EPUB/TXT 章节写入 SQLite 并重建 Tantivy 全文索引。
+
 use crate::db;
 use crate::error::AppResult;
 use crate::models::{Book, Chapter};

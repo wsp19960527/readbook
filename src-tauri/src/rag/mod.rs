@@ -1,3 +1,5 @@
+//! RAG 子系统：文本分块、向量嵌入、LanceDB 存储与混合检索。
+
 pub mod chunker;
 pub mod embed;
 pub mod hybrid;

@@ -1,3 +1,5 @@
+//! 知识库：聚合标注与笔记，支持多维筛选与导出数据结构组装。
+
 use crate::db;
 use crate::error::AppResult;
 use crate::models::{Annotation, Book, Chapter, GetKnowledgeFilter, KnowledgeItem, Note};
@@ -103,7 +105,7 @@ async fn load_book_titles(
 }
 
 fn note_to_item(note: &Note, book_titles: &HashMap<String, String>) -> KnowledgeItem {
-    let preview = truncate_preview(&note.content_md);
+    let preview = note.content_md.clone();
     KnowledgeItem {
         id: note.id.clone(),
         kind: "note".into(),
@@ -245,6 +247,13 @@ mod tests {
     use super::*;
     use crate::db::{init_pool, insert_annotation, insert_book, insert_note};
     use crate::models::{now_iso, Annotation, Book, Note};
+
+    #[test]
+    fn knowledge_search_receives_complete_note_content() {
+        let content = "摘要".repeat(100) + "后段关键观点";
+        let note = sample_note("n", "b", "累计总结", &content);
+        assert!(note_to_item(&note, &HashMap::new()).preview.contains("后段关键观点"));
+    }
 
     fn sample_book(id: &str, title: &str) -> Book {
         let now = now_iso();

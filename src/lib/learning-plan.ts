@@ -1,4 +1,4 @@
-import type { PlanCadence } from "../types";
+import type { PlanCadence, PlanItemWithBook } from "../types";
 
 export const PLAN_CADENCE_OPTIONS: Array<{ id: PlanCadence; label: string }> = [
   { id: "daily", label: "每日" },
@@ -32,6 +32,41 @@ export function cadenceLabel(cadence: PlanCadence): string {
 export function planProgressPercent(actual: number, target: number): number {
   if (target <= 0) return 0;
   return Math.min(100, Math.round((actual / target) * 100));
+}
+
+/** 路线图完成度：已完成步骤 / 总步骤 */
+export function roadmapProgressPercent(done: number, total: number): number {
+  if (total <= 0) return 0;
+  return Math.min(100, Math.round((done / total) * 100));
+}
+
+export interface PlanPhaseGroup {
+  phase: string;
+  items: PlanItemWithBook[];
+}
+
+/** 按计划阶段分组，保持 sort_order 顺序 */
+export function groupPlanItemsByPhase(items: PlanItemWithBook[]): PlanPhaseGroup[] {
+  const groups: PlanPhaseGroup[] = [];
+  const indexByPhase = new Map<string, number>();
+
+  for (const item of items) {
+    const phase = item.phase?.trim() || "学习路线";
+    const existing = indexByPhase.get(phase);
+    if (existing === undefined) {
+      indexByPhase.set(phase, groups.length);
+      groups.push({ phase, items: [item] });
+    } else {
+      groups[existing].items.push(item);
+    }
+  }
+
+  return groups;
+}
+
+export function formatStudyEstimate(minutes: number): string {
+  if (minutes <= 0) return "";
+  return `预计 ${formatPlanDuration(minutes * 60)}`;
 }
 
 export function formatPlanDuration(seconds: number): string {

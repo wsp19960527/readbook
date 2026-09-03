@@ -1,3 +1,5 @@
+//! 批量导入：扫描文件夹、去重（canonical key）、调用 book_service 逐本导入。
+
 use crate::db;
 use crate::error::AppResult;
 use crate::models::{BookImportResult, ImportFolderResult};

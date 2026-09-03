@@ -1,5 +1,6 @@
-/// Simplified SM-2 scheduling.
-/// Returns `(ease_factor, interval_days, repetitions)`.
+//! SM-2 间隔重复算法：根据复习质量更新 ease factor 与下次复习间隔。
+
+/// 简化版 SM-2 调度；返回 `(ease_factor, interval_days, repetitions)`。
 pub fn sm2_schedule(
     ease_factor: f64,
     interval_days: i64,

@@ -1,3 +1,7 @@
+//! 阅读器相关命令：章节、进度、标注、搜索、导出。
+//!
+//! 前端通过 `invoke("命令名", { ... })` 调用，对应 `src/lib/tauri.ts` 中的封装函数。
+
 use crate::db;
 use crate::error::CommandError;
 use crate::models::{
@@ -11,6 +15,7 @@ use tauri_plugin_dialog::DialogExt;
 
 use super::AppState;
 
+/// 按 ID 获取书籍元数据。
 #[tauri::command]
 pub async fn get_book(
     state: State<'_, AppState>,
@@ -19,6 +24,7 @@ pub async fn get_book(
     db::get_book(&state.pool, &book_id).await.map_err(Into::into)
 }
 
+/// 获取书籍章节目录。
 #[tauri::command]
 pub async fn get_chapters(
     state: State<'_, AppState>,
@@ -29,6 +35,7 @@ pub async fn get_chapters(
         .map_err(Into::into)
 }
 
+/// 获取单章正文（HTML/纯文本，供 foliate 渲染）。
 #[tauri::command]
 pub async fn get_chapter_content(
     state: State<'_, AppState>,
@@ -39,6 +46,7 @@ pub async fn get_chapter_content(
         .map_err(Into::into)
 }
 
+/// 保存阅读进度（章节、CFI、百分比）。
 #[tauri::command]
 pub async fn save_reading_progress(
     state: State<'_, AppState>,
@@ -49,6 +57,7 @@ pub async fn save_reading_progress(
         .map_err(Into::into)
 }
 
+/// 创建高亮/标注。
 #[tauri::command]
 pub async fn create_annotation(
     state: State<'_, AppState>,
@@ -59,6 +68,7 @@ pub async fn create_annotation(
         .map_err(Into::into)
 }
 
+/// 列出某本书的全部标注。
 #[tauri::command]
 pub async fn get_annotations(
     state: State<'_, AppState>,
@@ -69,6 +79,7 @@ pub async fn get_annotations(
         .map_err(Into::into)
 }
 
+/// 删除标注。
 #[tauri::command]
 pub async fn delete_annotation(
     state: State<'_, AppState>,
@@ -79,6 +90,7 @@ pub async fn delete_annotation(
         .map_err(Into::into)
 }
 
+/// 仅更新标注的笔记文字（不改选区与颜色）。
 #[tauri::command]
 pub async fn update_annotation(
     state: State<'_, AppState>,
@@ -89,6 +101,7 @@ pub async fn update_annotation(
         .map_err(Into::into)
 }
 
+/// 书内全文搜索（Tantivy + 线性兜底）。
 #[tauri::command]
 pub async fn search_in_book(
     state: State<'_, AppState>,
@@ -101,6 +114,7 @@ pub async fn search_in_book(
         .map_err(Into::into)
 }
 
+/// 查词（本地词典表 + 简单英文词形处理）。
 #[tauri::command]
 pub async fn lookup_word(
     state: State<'_, AppState>,
@@ -112,6 +126,7 @@ pub async fn lookup_word(
         .map_err(Into::into)
 }
 
+/// 打开阅读器时的初始状态：书籍、目录、上次阅读位置。
 #[tauri::command]
 pub async fn get_reader_state(
     state: State<'_, AppState>,
@@ -129,6 +144,7 @@ pub async fn get_reader_state(
     })
 }
 
+/// 读取原始书文件字节（EPUB/PDF/TXT），供前端 foliate 加载。
 #[tauri::command]
 pub async fn read_book_file(
     state: State<'_, AppState>,
@@ -142,6 +158,7 @@ pub async fn read_book_file(
     Ok(bytes)
 }
 
+/// 阅读器打开时返回给前端的聚合结构。
 #[derive(serde::Serialize)]
 pub struct ReaderState {
     pub book: Book,
@@ -150,6 +167,7 @@ pub struct ReaderState {
     pub initial_cfi: Option<String>,
 }
 
+/// 重新解析书籍并写入 chapters 表（修复损坏目录等）。
 #[tauri::command]
 pub async fn rebuild_book_content(
     state: State<'_, AppState>,
@@ -160,6 +178,7 @@ pub async fn rebuild_book_content(
         .map_err(Into::into)
 }
 
+/// 导出标注为 Markdown；弹出系统保存对话框，用户取消则返回 `None`。
 #[tauri::command]
 pub async fn export_annotations_markdown(
     app: tauri::AppHandle,

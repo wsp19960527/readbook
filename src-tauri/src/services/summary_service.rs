@@ -1,3 +1,5 @@
+//! 章节摘要：调用 LLM 对指定章节生成并持久化摘要。
+
 use crate::db;
 use crate::error::AppResult;
 use crate::models::{GenerateSummaryInput, Summary, now_iso};
@@ -12,6 +14,9 @@ pub async fn generate_summary(
     pool: &SqlitePool,
     input: GenerateSummaryInput,
 ) -> AppResult<Summary> {
+    if input.summary_type == "reading" {
+        return super::reading_summary_service::generate_reading_summary(pool, &input.book_id).await;
+    }
     let settings = db::load_settings(pool).await?;
     if settings.llm_api_key.trim().is_empty() {
         return Err(crate::error::AppError::Other(

@@ -1,3 +1,5 @@
+//! 知识库导出：Markdown / JSON / CSV 等格式，含标注、笔记与书籍元数据。
+
 use crate::models::{Annotation, Book, Chapter, Note};
 use crate::services::knowledge_service::KnowledgeExportData;
 use std::collections::{HashMap, HashSet};

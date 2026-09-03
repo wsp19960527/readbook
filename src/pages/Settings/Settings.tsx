@@ -14,24 +14,6 @@ import {
   updateSettings,
 } from "../../lib/tauri";
 
-const LLM_PRESETS: Record<
-  string,
-  Pick<AppSettings, "llm_base_url" | "llm_model"> & { keyHint: string; help: string }
-> = {
-  dashscope_payg: {
-    llm_base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1",
-    llm_model: "qwen-plus",
-    keyHint: "sk-...",
-    help: "阅读摘要 / AI 问答使用百炼按量计费 OpenAI 兼容接口。请在百炼控制台创建 API Key（sk- 开头）。",
-  },
-  ollama: {
-    llm_base_url: "http://127.0.0.1:11434/v1",
-    llm_model: "qwen2.5:7b",
-    keyHint: "可留空",
-    help: "本地 Ollama 需先运行 ollama serve 并 pull 对应模型。",
-  },
-};
-
 const EMBED_PRESETS: Record<
   string,
   Pick<AppSettings, "embed_provider" | "embed_base_url" | "embed_model" | "embed_dim"> & {
@@ -116,21 +98,6 @@ export function SettingsPage() {
     })();
   }, []);
 
-  const applyLlmProvider = (provider: string) => {
-    if (!settings) return;
-    const preset = LLM_PRESETS[provider];
-    if (!preset) {
-      setSettings({ ...settings, llm_provider: provider });
-      return;
-    }
-    setSettings({
-      ...settings,
-      llm_provider: provider,
-      llm_base_url: preset.llm_base_url,
-      llm_model: preset.llm_model,
-    });
-  };
-
   const applyEmbedPreset = (key: string) => {
     if (!settings || key === "custom") return;
     const preset = EMBED_PRESETS[key];
@@ -152,6 +119,8 @@ export function SettingsPage() {
     setError(null);
     try {
       await updateSettings(settings);
+      const saved = await getSettings();
+      setSettings(saved);
       setMessage("设置已保存。若更换了向量模型，请在阅读器侧栏重建索引。");
     } catch (e) {
       setError(formatInvokeError(e));
@@ -232,10 +201,6 @@ export function SettingsPage() {
     return <div className="empty">加载设置…</div>;
   }
 
-  const llmPreset = LLM_PRESETS[settings.llm_provider];
-  const llmHelp =
-    llmPreset?.help ??
-    "Coding Plan（sk-sp-）仅支持 Coding Agent，不能用于阅读 AI。请改用「按量计费」。";
   const embedKey = embedPresetKey(settings);
   const embedHelp =
     embedKey === "custom"
@@ -306,19 +271,9 @@ export function SettingsPage() {
 
         <h2 className="settings-section-title">LLM（摘要 / 问答）</h2>
 
-        <label>
-          LLM Provider
-          <select
-            value={settings.llm_provider}
-            onChange={(e) => applyLlmProvider(e.target.value)}
-          >
-            <option value="dashscope_payg">按量计费</option>
-            <option value="ollama">Ollama 本地</option>
-            <option value="coding_plan">Coding Plan（不支持阅读 AI）</option>
-          </select>
-        </label>
-
-        <p className="muted small settings-help">{llmHelp}</p>
+        <p className="muted small settings-help">
+          填写任意 OpenAI 兼容 API 的 Base URL、模型名与 API Key。应用不会修改你填写的内容。
+        </p>
 
         <label>
           LLM Base URL
@@ -326,6 +281,8 @@ export function SettingsPage() {
             type="url"
             value={settings.llm_base_url}
             onChange={(e) => setSettings({ ...settings, llm_base_url: e.target.value })}
+            placeholder="https://api.deepseek.com/v1"
+            required
           />
         </label>
 
@@ -335,7 +292,8 @@ export function SettingsPage() {
             type="text"
             value={settings.llm_model}
             onChange={(e) => setSettings({ ...settings, llm_model: e.target.value })}
-            placeholder="qwen-plus"
+            placeholder="模型名称（由服务商文档决定）"
+            required
           />
         </label>
 
@@ -345,7 +303,7 @@ export function SettingsPage() {
             type="password"
             value={settings.llm_api_key}
             onChange={(e) => setSettings({ ...settings, llm_api_key: e.target.value })}
-            placeholder={llmPreset?.keyHint ?? "sk-..."}
+            placeholder="sk-..."
             autoComplete="off"
           />
         </label>

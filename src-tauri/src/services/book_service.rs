@@ -1,3 +1,5 @@
+//! 书籍导入：解析元数据、复制到书库目录、写入 SQLite，并触发索引流水线。
+
 use crate::db;
 use crate::error::{AppError, AppResult};
 use crate::models::{now_iso, Book, BookImportResult};

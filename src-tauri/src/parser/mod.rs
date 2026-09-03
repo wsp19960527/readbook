@@ -1,3 +1,5 @@
+//! 书籍格式解析：EPUB / TXT 元数据与章节正文提取。
+
 mod epub;
 mod epub_content;
 mod txt_content;

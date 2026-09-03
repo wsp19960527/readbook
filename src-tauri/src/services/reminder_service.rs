@@ -1,3 +1,5 @@
+//! 学习提醒：检查今日阅读时长与计划项截止，返回需弹窗的提醒内容。
+
 use crate::db;
 use crate::error::AppResult;
 use crate::models::{ReminderCheckResult, ReminderSettings};

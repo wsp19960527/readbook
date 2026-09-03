@@ -1,3 +1,5 @@
+//! 文件夹监控：notify 监听配置目录，新书自动导入并向前端 emit 事件。
+
 use crate::db;
 use crate::error::{AppError, AppResult};
 use crate::models::FolderWatchSettings;

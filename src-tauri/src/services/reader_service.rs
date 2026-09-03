@@ -1,3 +1,5 @@
+//! 阅读器：章节加载、进度保存、标注 CRUD、书内 Tantivy 搜索。
+
 use crate::db;
 use crate::error::AppResult;
 use crate::models::{

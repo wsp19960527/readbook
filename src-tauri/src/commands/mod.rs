@@ -1,3 +1,8 @@
+//! Tauri 命令层：前端 `invoke` 与 Rust 后端的唯一入口。
+//!
+//! 按业务拆分子模块，每个 `#[tauri::command]` 函数名即前端调用的命令名。
+//! 复杂逻辑放在 `services/`，数据库访问放在 `db/`。
+
 mod ai;
 mod import;
 mod knowledge;
@@ -18,11 +23,17 @@ use sqlx::SqlitePool;
 use tauri::State;
 use tauri_plugin_dialog::DialogExt;
 
+/// 应用全局状态，通过 Tauri `State` 注入到每个命令 handler。
 pub struct AppState {
+    /// SQLite 连接池（`~/.readbook/data/readbook.db`）
     pub pool: SqlitePool,
+    /// 用户数据目录：书库文件、数据库、向量索引
     pub paths: DataPaths,
+    /// 文件夹监控句柄（notify 监听，应用运行期间有效）
     pub folder_watch: FolderWatchHandle,
 }
+
+// —— 书架：导入、标签、删除 ——
 
 #[tauri::command]
 pub async fn pick_and_import_books(
@@ -49,6 +60,7 @@ pub async fn pick_and_import_books(
     Ok(results)
 }
 
+/// 按路径列表导入书籍（不弹文件选择框）。
 #[tauri::command]
 pub async fn import_books(
     state: State<'_, AppState>,
@@ -60,6 +72,8 @@ pub async fn import_books(
     }
     Ok(results)
 }
+
+// —— 书架列表与标签 ——
 
 #[tauri::command]
 pub async fn get_books(
@@ -102,6 +116,8 @@ pub async fn delete_book(
         .map_err(Into::into)
 }
 
+// —— 应用设置 ——
+
 #[tauri::command]
 pub async fn get_settings(state: State<'_, AppState>) -> Result<AppSettings, CommandError> {
     db::load_settings(&state.pool).await.map_err(Into::into)
@@ -112,6 +128,9 @@ pub async fn update_settings(
     state: State<'_, AppState>,
     settings: AppSettings,
 ) -> Result<AppSettings, CommandError> {
+    let mut settings = settings;
+    settings.llm_provider = crate::services::llm_api::infer_llm_provider(&settings.llm_base_url)
+        .to_string();
     if let Some(msg) = crate::services::llm_api::validate_llm_settings(&settings) {
         return Err(CommandError {
             code: "INVALID_API_CONFIG".into(),
@@ -122,11 +141,13 @@ pub async fn update_settings(
     Ok(settings)
 }
 
+/// 返回用户数据根目录（设置页展示用）。
 #[tauri::command]
 pub async fn get_data_dir(state: State<'_, AppState>) -> Result<String, CommandError> {
     Ok(state.paths.root.to_string_lossy().to_string())
 }
 
+// 子模块命令 re-export，供 lib.rs 的 invoke_handler 注册
 pub use ai::*;
 pub use import::*;
 pub use knowledge::*;

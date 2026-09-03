@@ -148,6 +148,12 @@ export function KnowledgeBase({ onOpenBook }: Props) {
         </div>
         <h3 className="kb-item-title">{item.title}</h3>
         {item.preview && <p className="kb-item-preview">{item.preview}</p>}
+        {item.kind === "note" && item.preview && (
+          <details onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
+            <summary>查看完整笔记</summary>
+            <div className="summary-content">{item.preview}</div>
+          </details>
+        )}
         <div className="kb-item-meta">
           <span className="kb-book-label">
             {item.book_title?.trim() || (item.book_id ? "未知书籍" : "独立笔记")}

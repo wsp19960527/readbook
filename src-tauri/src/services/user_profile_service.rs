@@ -1,3 +1,5 @@
+//! 阅读画像：聚合阅读行为，可选 LLM 生成用户记忆摘要（跨书 RAG 上下文）。
+
 use crate::db;
 use crate::error::AppResult;
 use crate::models::{UserMemory, UserReadingProfile, now_iso};

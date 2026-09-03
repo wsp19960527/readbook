@@ -1,3 +1,5 @@
+//! 共享数据模型：与 SQLite 表、前端 JSON 对应的 struct 定义。
+
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 
@@ -327,9 +329,9 @@ pub struct AppSettings {
 impl AppSettings {
     pub fn defaults() -> Self {
         Self {
-            llm_provider: "dashscope_payg".to_string(),
-            llm_base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1".to_string(),
-            llm_model: "qwen-plus".to_string(),
+            llm_provider: "openai_compatible".to_string(),
+            llm_base_url: String::new(),
+            llm_model: String::new(),
             llm_api_key: String::new(),
             llm_max_tokens: 2048,
             llm_temperature: 0.3,
@@ -572,6 +574,7 @@ pub struct PlanItem {
     pub external_book_title: Option<String>,
     pub title: String,
     pub description: Option<String>,
+    pub phase: Option<String>,
     pub target_minutes: i64,
     pub due_date: Option<String>,
     pub sort_order: i64,

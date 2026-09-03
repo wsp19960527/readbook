@@ -7,30 +7,35 @@ mod rag;
 mod search;
 mod services;
 mod storage;
+
 use commands::AppState;
 use db::init_pool;
 use services::folder_watch_service::{self, FolderWatchHandle};
 use storage::DataPaths;
 use tauri::Manager;
 
+/// Tauri 应用入口：初始化插件、数据库、文件夹监控，并注册全部 IPC 命令。
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
+            // 1. 创建 ~/.readbook 目录结构
             let paths = DataPaths::init().map_err(|e| e.to_string())?;
             let db_path = paths
                 .db_path
                 .to_str()
                 .ok_or("invalid db path")?
                 .to_string();
+            // 2. 打开 SQLite 并执行 migration（自动建表）
             let pool = tauri::async_runtime::block_on(init_pool(&db_path))
                 .map_err(|e| e.to_string())?;
             let watch_settings = tauri::async_runtime::block_on(db::load_folder_watch_settings(&pool))
                 .unwrap_or_default();
             let folder_watch = FolderWatchHandle::new(watch_settings);
             let app_handle = app.handle().clone();
+            // 3. 若已配置监控目录，启动 notify 监听
             tauri::async_runtime::block_on(folder_watch_service::bootstrap_folder_watch(
                 app_handle,
                 &folder_watch,
@@ -38,6 +43,7 @@ pub fn run() {
                 &paths,
             ))
             .map_err(|e| e.to_string())?;
+            // 4. 注入全局状态，供各 command 通过 State<AppState> 访问
             app.manage(AppState {
                 pool,
                 paths,
@@ -45,6 +51,7 @@ pub fn run() {
             });
             Ok(())
         })
+        // 注册全部 IPC 命令；名称与前端 invoke("xxx") 一一对应
         .invoke_handler(tauri::generate_handler![
             commands::pick_and_import_books,
             commands::import_books,
@@ -89,6 +96,8 @@ pub fn run() {
             commands::ask_book_question,
             commands::get_ai_messages,
             commands::generate_book_summary,
+            commands::record_reading_passage,
+            commands::get_reading_passages,
             commands::get_book_summaries,
             commands::get_knowledge_items,
             commands::export_knowledge,

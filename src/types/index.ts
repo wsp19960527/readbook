@@ -391,6 +391,7 @@ export interface PlanItem {
   external_book_title?: string | null;
   title: string;
   description?: string | null;
+  phase?: string | null;
   target_minutes: number;
   due_date?: string | null;
   sort_order: number;
@@ -406,6 +407,7 @@ export interface PlanItemWithBook {
   external_book_title?: string | null;
   title: string;
   description?: string | null;
+  phase?: string | null;
   target_minutes: number;
   due_date?: string | null;
   sort_order: number;

@@ -1,3 +1,5 @@
+//! 笔记 CRUD、导出与笔记图谱（双链 / 手动链接）。
+
 use crate::db;
 use crate::error::CommandError;
 use crate::models::{
@@ -11,6 +13,7 @@ use tauri_plugin_dialog::DialogExt;
 
 use super::AppState;
 
+/// 创建笔记（TipTap JSON + Markdown，保存后同步 wikilink）。
 #[tauri::command]
 pub async fn create_note(
     state: State<'_, AppState>,
@@ -21,6 +24,7 @@ pub async fn create_note(
         .map_err(Into::into)
 }
 
+/// 更新笔记内容与标题。
 #[tauri::command]
 pub async fn update_note(
     state: State<'_, AppState>,
@@ -31,6 +35,7 @@ pub async fn update_note(
         .map_err(Into::into)
 }
 
+/// 删除笔记及其关联链接。
 #[tauri::command]
 pub async fn delete_note(
     state: State<'_, AppState>,
@@ -41,6 +46,7 @@ pub async fn delete_note(
         .map_err(Into::into)
 }
 
+/// 按书籍或全局筛选笔记列表。
 #[tauri::command]
 pub async fn get_notes(
     state: State<'_, AppState>,
@@ -51,6 +57,7 @@ pub async fn get_notes(
         .map_err(Into::into)
 }
 
+/// 导出某书笔记为 Markdown 文件。
 #[tauri::command]
 pub async fn export_notes_markdown(
     app: tauri::AppHandle,
@@ -84,6 +91,7 @@ pub async fn export_notes_markdown(
     Ok(Some(path.to_string_lossy().to_string()))
 }
 
+/// 手动建立两条笔记之间的链接。
 #[tauri::command]
 pub async fn link_notes(
     state: State<'_, AppState>,
@@ -94,6 +102,7 @@ pub async fn link_notes(
         .map_err(Into::into)
 }
 
+/// 删除笔记链接（可指定 link_type，默认删全部类型）。
 #[tauri::command]
 pub async fn unlink_notes(
     state: State<'_, AppState>,
@@ -111,6 +120,7 @@ pub async fn unlink_notes(
     .map_err(Into::into)
 }
 
+/// 获取笔记关系图谱（节点 + 边，供 Cytoscape 渲染）。
 #[tauri::command]
 pub async fn get_note_graph(
     state: State<'_, AppState>,

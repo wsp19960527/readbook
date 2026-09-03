@@ -3409,6 +3409,30 @@ body {
   padding: 0;
   display: flex;
   flex-direction: column;
+  gap: 14px;
+}
+
+.learning-phase-group {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.learning-phase-title {
+  margin: 0 0 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.learning-phase-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
   gap: 8px;
 }
 
@@ -3454,6 +3478,13 @@ body {
 
 .learning-item-body strong {
   font-size: 0.92rem;
+}
+
+.learning-item-desc {
+  display: block;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  margin-top: 2px;
 }
 
 .learning-item-meta {

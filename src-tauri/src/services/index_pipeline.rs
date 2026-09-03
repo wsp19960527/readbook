@@ -1,3 +1,5 @@
+//! 索引流水线：分块 → 嵌入 → LanceDB 写入，导入/更新书籍后异步执行。
+
 use crate::db;
 use crate::error::AppResult;
 use crate::models::{ChunkRecord, now_iso};

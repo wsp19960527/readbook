@@ -1,15 +1,19 @@
+//! LLM 配置解析：OpenAI 兼容 API 的 Base URL 与 Key 校验。
+
 use crate::models::AppSettings;
 
-pub const DASHSCOPE_COMPATIBLE_URL: &str = "https://dashscope.aliyuncs.com/compatible-mode/v1";
-
-/// ReadBook 的阅读 AI（摘要 / 问答 / 向量）走 OpenAI 兼容接口，不走 Coding Plan Agent 端点。
+/// 请求 LLM 时使用的 Base URL（用户填写什么就用什么，不做预设覆盖）。
 pub fn resolve_openai_compatible_base_url(settings: &AppSettings) -> String {
-    match settings.llm_provider.as_str() {
-        "ollama" => settings.llm_base_url.trim_end_matches('/').to_string(),
-        _ if settings.llm_base_url.contains("coding.dashscope") => {
-            DASHSCOPE_COMPATIBLE_URL.to_string()
-        }
-        _ => settings.llm_base_url.trim_end_matches('/').to_string(),
+    settings.llm_base_url.trim_end_matches('/').to_string()
+}
+
+/// 根据 Base URL 推断 provider 标签（仅用于存储，不影响请求地址）。
+pub fn infer_llm_provider(base_url: &str) -> &'static str {
+    let url = base_url.trim().to_lowercase();
+    if url.contains("127.0.0.1:11434") || url.contains("localhost:11434") {
+        "ollama"
+    } else {
+        "openai_compatible"
     }
 }
 
@@ -19,14 +23,15 @@ pub fn validate_llm_settings(settings: &AppSettings) -> Option<String> {
         return None;
     }
 
-    if settings.llm_provider == "coding_plan"
-        || settings.llm_base_url.contains("coding.dashscope")
-    {
+    let base_url = settings.llm_base_url.trim();
+    if base_url.is_empty() {
+        return Some("请填写 LLM Base URL。".into());
+    }
+
+    if base_url.contains("coding.dashscope") {
         return Some(
-            "Coding Plan 端点仅支持 Coding Agent，不能用于阅读摘要/问答。\
-             请在设置中选择「按量计费」，Base URL 使用 \
-             https://dashscope.aliyuncs.com/compatible-mode/v1 ，\
-             并填写百炼控制台创建的 sk- 开头 API Key。"
+            "coding.dashscope 为 Coding Plan 端点，不能用于阅读摘要/问答。\
+             请改为所用服务商的 OpenAI 兼容地址（如 DeepSeek、百炼按量计费等）。"
                 .into(),
         );
     }
@@ -34,7 +39,7 @@ pub fn validate_llm_settings(settings: &AppSettings) -> Option<String> {
     if key.starts_with("sk-sp-") {
         return Some(
             "sk-sp- 为 Coding Plan 专用 Key，不能用于阅读 AI。\
-             请改用百炼按量计费 API Key（sk- 开头）。"
+             请填写对应服务商的 API Key。"
                 .into(),
         );
     }
@@ -46,11 +51,11 @@ pub fn validate_llm_settings(settings: &AppSettings) -> Option<String> {
 mod tests {
     use super::*;
 
-    fn settings(provider: &str, base_url: &str, key: &str) -> AppSettings {
+    fn settings(base_url: &str, key: &str) -> AppSettings {
         AppSettings {
-            llm_provider: provider.to_string(),
+            llm_provider: infer_llm_provider(base_url).to_string(),
             llm_base_url: base_url.to_string(),
-            llm_model: "qwen-plus".to_string(),
+            llm_model: "test-model".to_string(),
             llm_api_key: key.to_string(),
             llm_max_tokens: 2048,
             llm_temperature: 0.3,
@@ -62,32 +67,37 @@ mod tests {
     }
 
     #[test]
-    fn routes_coding_plan_url_to_compatible_mode() {
+    fn uses_configured_base_url_as_is() {
         let url = resolve_openai_compatible_base_url(&settings(
-            "coding_plan",
-            "https://coding.dashscope.aliyuncs.com/v1",
-            "sk-sp-test",
+            "https://api.deepseek.com/v1",
+            "",
         ));
-        assert_eq!(url, DASHSCOPE_COMPATIBLE_URL);
+        assert_eq!(url, "https://api.deepseek.com/v1");
     }
 
     #[test]
-    fn rejects_coding_plan_provider_on_save() {
+    fn rejects_coding_plan_endpoint() {
         assert!(validate_llm_settings(&settings(
-            "coding_plan",
             "https://coding.dashscope.aliyuncs.com/v1",
-            "sk-sp-test",
+            "sk-test",
         ))
         .is_some());
     }
 
     #[test]
-    fn accepts_payg_pair() {
+    fn accepts_openai_compatible_pair() {
         assert!(validate_llm_settings(&settings(
-            "dashscope_payg",
-            DASHSCOPE_COMPATIBLE_URL,
+            "https://api.deepseek.com/v1",
             "sk-test",
         ))
         .is_none());
+    }
+
+    #[test]
+    fn infers_ollama_from_local_url() {
+        assert_eq!(
+            infer_llm_provider("http://127.0.0.1:11434/v1"),
+            "ollama"
+        );
     }
 }

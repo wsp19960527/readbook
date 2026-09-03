@@ -1,4 +1,4 @@
-import type { Core, ElementDefinition } from "cytoscape";
+import type { Core, ElementDefinition, NodeSingular } from "cytoscape";
 import type { GraphData, GraphEdge, GraphNode } from "../types";
 
 export const NOTE_LINK_TYPES = [
@@ -49,14 +49,14 @@ export function applyGraphStyle(cy: Core) {
     .style({
       label: "data(label)",
       "text-wrap": "wrap",
-      "text-max-width": 120,
+      "text-max-width": "120px",
       "font-size": 11,
       "background-color": (ele) => nodeColor(ele.data("nodeType")),
       color: "#fff",
       "text-valign": "center",
       "text-halign": "center",
-      width: (ele) => (ele.data("nodeType") === "book" ? 56 : 42),
-      height: (ele) => (ele.data("nodeType") === "book" ? 56 : 42),
+      width: (ele: NodeSingular) => (ele.data("nodeType") === "book" ? 56 : 42),
+      height: (ele: NodeSingular) => (ele.data("nodeType") === "book" ? 56 : 42),
     })
     .selector("edge")
     .style({
@@ -70,7 +70,7 @@ export function applyGraphStyle(cy: Core) {
       color: "#636e72",
       "text-background-opacity": 1,
       "text-background-color": "#fff",
-      "text-background-padding": 2,
+      "text-background-padding": "2px",
     })
     .selector(":selected")
     .style({
